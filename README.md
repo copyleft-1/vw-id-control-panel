@@ -38,3 +38,13 @@ cp certs/srv.crt certs/ca.crt
 5. 可选环境变量 `ANDROID_BRIDGE` 用于状态推送桥地址；不设置时默认指向本机占位地址。
 
 > 车机系统路径、服务名、接口和固件版本因车型/版本而异。请先备份原文件，确认接口后再操作；不要直接照搬到不匹配的车型。
+
+## 单文件安装脚本
+
+仓库内的 `install-lamp-panel-native.sh` 是自包含单文件安装脚本，内置编译好的 Linux ARM64 `lamp-panel` 二进制和公开示例 `functions.json`。在车机 root 执行：
+
+```sh
+sh install-lamp-panel-native.sh
+```
+
+脚本会备份旧文件，把文件安装到 `/data/lamp-panel/`，并注册 `/data/vwhub/plugins/60-lamp-panel/{manifest,run.sh}`。默认保留已有的 `functions.json`，加 `--reset-config` 才会用示例覆盖（覆盖前也会备份）；还支持 `--no-plugin` 和 `--start`。首次部署后请按自己的车机环境修改 `functions.json` 里的 `check/on/off` 命令。
