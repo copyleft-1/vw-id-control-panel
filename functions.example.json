@@ -9,17 +9,7 @@
     "pause": "systemctl stop smartlight-carplay.service; echo 已临时暂停",
     "resume": "systemctl reset-failed smartlight-carplay.service 2>/dev/null; systemctl start smartlight-carplay.service; sleep 1; systemctl is-active smartlight-carplay.service"
   },
-  {
-    "id": "borderfix",
-    "name": "关闭 CarLife 投屏描边框",
-    "note": "去掉 CarLife 投屏四周的原厂白边框；开关只决定下次启动是否注入，当前画面不变",
-    "check": "grep -q '^ENABLED=1' /data/vwhub/plugins/30-borderfix/manifest",
-    "on": "sed -i 's/^ENABLED=0/ENABLED=1/' /data/vwhub/plugins/30-borderfix/manifest; echo 已设置为启用，重启 HMI 后生效",
-    "off": "sed -i 's/^ENABLED=1/ENABLED=0/' /data/vwhub/plugins/30-borderfix/manifest; echo 已设置为停用，重启 HMI 后恢复白框",
-    "pause": "",
-    "resume": "sed -i 's/^ENABLED=0/ENABLED=1/' /data/vwhub/plugins/30-borderfix/manifest; echo 已设置为启用，重启 HMI 后生效"
-  },
-  {
+    {
     "id": "speedwarn",
     "name": "极智灯光 超速提醒",
     "note": "超过限速约 8% 时灯带闪黄橙脉冲；只对限速达到上方门槛的路段提醒",

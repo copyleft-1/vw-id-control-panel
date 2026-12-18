@@ -176,6 +176,27 @@ body.dark .hoact{border-color:rgba(255,255,255,.28);color:#7adcf0}
 .hstat b{font-size:22px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.5px;min-width:0;text-align:left;white-space:nowrap}
 .hsep{width:1px;height:28px;background:var(--line);margin:0 9px;flex:0 0 auto}
 .hstat b em{font-size:11.5px;font-style:normal;font-weight:500;color:var(--ink3);margin-left:2px;letter-spacing:0}
+/* 网页版车况 2×2 小格（剩余续航并入电池卡，GPS 海拔与坐标合并） */
+.vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}
+.vtile{display:flex;flex-direction:column;gap:4px;min-width:0;background:var(--chip1);border:1px solid var(--chip2);border-radius:14px;padding:11px 12px 10px}
+.vtile .cap{font-size:11.5px;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vtile .val{font-size:20px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.2px;line-height:1.22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vtile .val em{font-size:11px;font-style:normal;font-weight:500;color:var(--ink3);margin-left:2px}
+.vtile .sub{font-size:11px;color:var(--ink3);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:14px}
+.vdir{display:flex;align-items:center;gap:6px;min-width:0}
+.vdir .word{font-size:19px;font-weight:700;color:var(--ink);line-height:1.25;white-space:nowrap}
+.vcompass{width:23px;height:23px;flex:0 0 auto;color:var(--accentd);transition:transform .35s ease}
+.vcoord{display:flex;flex-direction:column;gap:1px;min-width:0}
+.vcoord .val{font-size:12.5px;line-height:1.3;letter-spacing:0}
+.vgps-main .val .pre{font-size:11px;font-weight:600;color:var(--ink3);margin-right:1px;letter-spacing:0}
+.vgps{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;min-width:0}
+.vgps-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vgps .sub{min-height:0}
+.vgps .vcoord{flex:0 0 auto;align-items:flex-end;text-align:right}
+.hrange{margin-left:8px;padding-left:12px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px;flex:0 0 auto}
+.hrange span{font-size:10.5px;font-weight:600;color:var(--ink3);line-height:1.1;white-space:nowrap}
+.hrange b{font-size:20px;font-weight:700;color:var(--ink);line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.3px;white-space:nowrap}
+.hrange b em{font-size:10.5px;font-style:normal;font-weight:500;color:var(--ink3);margin-left:2px;letter-spacing:0}
 /* 航向带（刻度制） */
 .htape{position:absolute;right:62px;top:8px;z-index:3;width:152px;height:40px;pointer-events:none}
 .tview{position:absolute;left:0;right:0;top:0;height:31px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 20%,#000 80%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 20%,#000 80%,transparent 100%)}
@@ -209,6 +230,22 @@ body:not(.md3) .hmeta .m1{color:#3f4a57;text-shadow:0 1px 2px rgba(255,255,255,.
 body:not(.md3) .hmeta .m2{text-shadow:0 1px 2px rgba(255,255,255,.7)}
 body.dark:not(.md3) .hmeta .m1{color:#c8d5e1;text-shadow:0 1px 2px rgba(6,12,20,.5)}
 body.dark:not(.md3) .hmeta .m2{text-shadow:0 1px 3px rgba(6,12,20,.55)}
+/* 玻璃主题：未插枪状态、充电功率与 kW 单位压图显示时也加强对比度 */
+body:not(.md3) .hmeta .m1{color:#1e2935;text-shadow:0 1px 2px rgba(255,255,255,.95),0 0 4px rgba(255,255,255,.75)}
+body.dark:not(.md3) .hmeta .m1{color:#f2f8fd;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 5px rgba(0,0,0,.55)}
+body:not(.md3) .hmeta .m2{color:#0d1219;text-shadow:0 1px 2px rgba(255,255,255,.85)}
+body.dark:not(.md3) .hmeta .m2{color:#f5f9fc;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+body:not(.md3) .hmeta .m2 em{color:#26323f;text-shadow:0 1px 2px rgba(255,255,255,.9)}
+body.dark:not(.md3) .hmeta .m2 em{color:#e8f1f8;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+/* 玻璃主题：车况与续航里的灰色小字直接压在实拍图上，白天/黑夜都加强对比度 */
+body:not(.md3) .hrange span{color:#33404e;text-shadow:0 1px 2px rgba(255,255,255,.85)}
+body:not(.md3) .hrange b em{color:#3a4654;text-shadow:0 1px 2px rgba(255,255,255,.8)}
+body:not(.md3) .hpct em{color:#33404e;text-shadow:0 1px 2px rgba(255,255,255,.85)}
+body:not(.md3) .vtile .cap,body:not(.md3) .vtile .sub,body:not(.md3) .vtile .val em,body:not(.md3) .vgps-main .val .pre{color:#3d4856}
+body.dark:not(.md3) .hrange span{color:#e6eef5;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+body.dark:not(.md3) .hrange b em{color:#d6e2ec;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+body.dark:not(.md3) .hpct em{color:#e6eef5}
+body.dark:not(.md3) .vtile .cap,body.dark:not(.md3) .vtile .sub,body.dark:not(.md3) .vtile .val em,body.dark:not(.md3) .vgps-main .val .pre{color:#c9d5e0}
 /* 充电状态与功率：状态小字 + 发光圆点，功率大数字 + 小单位（两主题统一排版） */
 body:not(.md3) .hmeta .m1,body.md3 .hmeta .m1{font-size:12.5px;line-height:1.15;letter-spacing:1.2px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
 body:not(.md3) .hmeta .m1::before,body.md3 .hmeta .m1::before{content:'';width:11px;height:11px;flex:0 0 auto;background:var(--accent);-webkit-mask:url("data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 12 12%27%3E%3Cpath d=%27M6.9 0.4 1.4 7.1h3.2l-1 4.5 5.6-6.9H5.9z%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 12 12%27%3E%3Cpath d=%27M6.9 0.4 1.4 7.1h3.2l-1 4.5 5.6-6.9H5.9z%27/%3E%3C/svg%3E") center/contain no-repeat}
@@ -217,6 +254,8 @@ body:not(.md3) .hmeta .m2,body.md3 .hmeta .m2{position:relative;display:flex;ali
 body.md3 .hmeta .m2{font-size:34px;font-weight:800;letter-spacing:-1px}
 body:not(.md3) .hmeta .m2 em,body.md3 .hmeta .m2 em{font-size:12px;font-weight:700;letter-spacing:1px;font-style:normal;color:var(--ink3);padding-bottom:2px}
 body.md3 .hmeta .m2 em{font-size:14px}
+body:not(.md3) .hmeta .m2 em{color:#26323f;text-shadow:0 1px 2px rgba(255,255,255,.9)}
+body.dark:not(.md3) .hmeta .m2 em{color:#e8f1f8;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 body:not(.md3) .hmeta .m2::after,body.md3 .hmeta .m2::after{content:"";position:absolute;left:1px;bottom:-4px;width:24px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--accent),rgba(18,182,210,0))}
 /* 插件列表 */
 .plist{padding:2px 0 0}
@@ -379,6 +418,14 @@ body.md3 .hlabel{font-size:11.5px}
 body.md3 .hmeta{font-size:12.5px;background:transparent;border:0;padding:0;border-radius:0;overflow:visible;max-width:64%}
 body.md3:not(.dark) .hmeta .m1{color:#3d4a57;text-shadow:0 1px 2px rgba(255,255,255,.75)}
 body.md3.dark .hmeta .m1{color:#cfdde8;text-shadow:0 1px 3px rgba(8,14,20,.65)}
+/* MD3 暗夜：车图上叠着的剩余续航 / km / kW 及状态小字改成高对比亮字 */
+body.md3.dark .hmeta .m1{color:#f2f8fd;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 5px rgba(0,0,0,.5)}
+body.md3.dark .hmeta .m2{color:#f7fbfd;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+body.md3.dark .hmeta .m2 em{color:#e8f1f8;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+body.md3.dark .hrange span{color:#f0f6fa;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.5)}
+body.md3.dark .hrange b em{color:#e4eef5;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+body.md3.dark .hpct em{color:#e6eef5;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+body.md3.dark .vtile .cap,body.md3.dark .vtile .sub,body.md3.dark .vtile .val em,body.md3.dark .vgps-main .val .pre{color:#cbd6de}
 
 body.md3 .hstat span{font-size:13px}
 body.md3 .hstat b{font-size:22px}
@@ -416,6 +463,21 @@ body.md3 #chips .chip{height:31px;font-size:12.5px}
   html body .henergy{margin-top:9px;max-width:70%}
  html body .htape{right:46px;top:6px;transform-origin:right top;transform:scale(.94)}
   html body .tdeg{margin-left:7px;bottom:-3px}
+ html body .vgrid{gap:8px;margin-top:10px}
+ html body .vtile{padding:9px 9px 8px;border-radius:12px;gap:3px}
+ html body .vtile .cap{font-size:11px}
+ html body .vtile .val{font-size:18px}
+ html body .vtile .val em{font-size:10px}
+ html body .vtile .sub{font-size:10.5px}
+ html body .vdir{gap:5px}
+ html body .vdir .word{font-size:17px}
+ html body .vcompass{width:20px;height:20px}
+ html body .vcoord .val{font-size:11px}
+ html body .vgps{gap:4px}
+ html body .vgps-main .val{font-size:16px}
+ html body .vgps-main .val .pre{font-size:10px}
+ html body .hrange{margin-left:6px;padding-left:9px}
+ html body .hrange b{font-size:18px}
 }
 .henergy{position:relative;margin-top:9px;max-width:44%;z-index:3}
 .ebar{position:relative;height:5px;border-radius:99px;background:rgba(15,25,35,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
@@ -456,7 +518,7 @@ html.demo-on .demoBtn{display:block}
 .drow label{flex:0 0 60px;color:#5a6672;font-size:11.5px}
 .drow input[type=range]{flex:1;accent-color:#12b6d2;height:20px}
 .drow b{flex:0 0 46px;text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px;color:#16202a}
-.dseg{display:flex;gap:5px;margin:8px 0 4px}
+.dseg{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin:8px 0 4px}
 .dseg button{flex:1;border:1px solid rgba(20,30,40,.12);background:#f2f5f8;color:#4a5763;
   font-size:11px;font-weight:600;padding:6px 0;border-radius:9px;cursor:pointer}
 .dseg button.on{background:linear-gradient(180deg,#12b6d2,#0e9bb5);color:#fff;border-color:#0e9bb5}
@@ -465,6 +527,21 @@ body.dark .demoPanel{background:rgba(28,36,44,.96);border-color:rgba(255,255,255
 body.dark .demoPanel h4,body.dark .drow label{color:#8fa0b0}
 body.dark .drow b{color:#eaf2f8}
 body.dark .dseg button{background:rgba(255,255,255,.08);color:#b6c3cf;border-color:rgba(255,255,255,.12)}
+/* 车辆状态卡：MD3 与玻璃统一字号、字重与间距，避免主题切换后忽大忽小 */
+html body .card.hero,html body.md3 .card.hero{min-height:206px;padding:16px 16px 10px}
+html body .card.hero .chead,html body.md3 .card.hero .chead{font-size:11px;font-weight:700;letter-spacing:1.1px}
+html body .card.hero .hmeta,html body.md3 .card.hero .hmeta{margin-top:15px;max-width:64%}
+html body .card.hero .hmeta .m1,html body.md3 .card.hero .hmeta .m1{font-size:12.5px;line-height:1.15;letter-spacing:1.2px}
+html body .card.hero .hmeta .m2,html body.md3 .card.hero .hmeta .m2{font-size:30px;line-height:1.04;letter-spacing:-1.1px}
+html body .card.hero .hmeta .m2 em,html body.md3 .card.hero .hmeta .m2 em{font-size:12px}
+@media (max-width:520px){
+ .vgps{flex-direction:column;gap:4px}
+ .vgps-main{flex-direction:row;align-items:baseline;gap:6px}
+ .vgps .vcoord{align-items:flex-start;text-align:left}
+}
+@media (max-width:430px){
+ html body .card.hero .hmeta,html body.md3 .card.hero .hmeta{margin-top:14px}
+}
 </style>
 </head>
 <body>
@@ -478,7 +555,14 @@ const DEMO = {
   power: 87.5,
   range: 169,
   odo: 18721,
-  heading: 145
+  heading: 145,
+  pwr: '已上电',
+  batt: '正常',
+  lv_volt: null,
+  alt: 73,
+  lat: 35.4066,
+  lon: 114.0893,
+  sats: 24
 };
 // 只有带 ?demo=1 打开时才启用演示入口；车机上默认走真实数据，且不显示演示按钮
 const DEMO_ALLOWED = /[?&]demo=1/.test(location.search);
@@ -495,21 +579,26 @@ function demoSave(){
   try { localStorage.setItem(DEMO.key, JSON.stringify(DEMO)); } catch(e) {}
 }
 function demoChg(){
-  const charging = DEMO.kind !== 'none' && DEMO.power > 0.1;
+  const kind = DEMO.kind;
+  const plugged = kind !== 'none';
+  const fast = kind === 'dc' || kind === 'ac';
+  const charging = fast && DEMO.power > 0.1;
   return {
     ok: true,
     soc: Number(DEMO.soc),
-    power: DEMO.kind === 'none' ? Number(DEMO.power) : Number(DEMO.power),
+    power: charging ? Number(DEMO.power) : 0,
     unit: 'kW',
-    plugged: DEMO.kind !== 'none',
-    ac: DEMO.kind === 'ac' ? 'connected' : 'disconnected',
-    dc: DEMO.kind === 'dc' ? 'connected' : 'disconnected',
-    state: charging ? 'charging' : (DEMO.soc >= 100 ? 'chargingFinished' : 'off')
+    plugged: plugged,
+    ac: kind === 'ac' ? 'connected' : 'disconnected',
+    dc: kind === 'dc' ? 'connected' : 'disconnected',
+    state: charging ? 'charging' : (fast && DEMO.soc >= 100 ? 'chargingFinished' : 'off')
   };
 }
 function demoVeh(){
   return { ok: true, range: Math.round(DEMO.range), odo: Math.round(DEMO.odo),
-           heading: Number(DEMO.heading), speed: null, limit: null, power: null, batt: Number(DEMO.soc) };
+           heading: Number(DEMO.heading), speed: null, limit: null, power: DEMO.pwr,
+           batt: DEMO.batt, lv_volt: DEMO.lv_volt,
+           gps: { altitude: DEMO.alt, lat: DEMO.lat, lon: DEMO.lon, sats: DEMO.sats } };
 }
 const _realFetch = window.fetch.bind(window);
 window.fetch = function(url, opts){
@@ -545,18 +634,19 @@ window.fetch = function(url, opts){
 <div class="card hero">
   <div class="ph"><b></b><i></i></div>
   <div class="chead" style="position:relative;z-index:3">车辆状态</div>
-  <div class="htape" id="vHead">
-    <div class="tview"><div class="tstrip" id="vTape"></div></div>
-    <div class="tcaret"></div><b class="tdeg" id="vDeg">—</b>
-  </div>
   <img class="carimg" src="/car.png?v=6" alt="">
-<div class="hrow"><b class="bolt" id="batBolt"><svg viewBox="0 0 12 18" width="13" height="19" aria-hidden="true"><path d="M7.4 0 0 10.4h4.3L3.3 18 11 7.3H6.5L7.4 0Z" fill="currentColor"/></svg></b><span class="hpct" id="batPct">--</span></div>
+<div class="hrow"><b class="bolt" id="batBolt"><svg viewBox="0 0 12 18" width="13" height="19" aria-hidden="true"><path d="M7.4 0 0 10.4h4.3L3.3 18 11 7.3H6.5L7.4 0Z" fill="currentColor"/></svg></b><span class="hpct" id="batPct">--</span><div class="hrange"><span>剩余续航</span><b id="vRange">—</b></div></div>
 <div class="henergy"><div class="ebar" id="batBox"><i id="batFill"></i><b class="eglow" id="batGlow"></b></div></div>
   <div class="hmeta" id="chgMeta">—</div>
-  <div class="hstats">
-    <div class="hstat"><b id="vRange">—<em>km</em></b><span>剩余续航</span></div>
-    <div class="hsep"></div>
-    <div class="hstat"><b id="vOdo">—<em>km</em></b><span>总里程</span></div>
+</div>
+
+<div class="card">
+  <div class="chead">车况信息</div>
+  <div class="vgrid">
+    <div class="vtile"><span class="cap">总里程（出厂后）</span><b class="val" id="vOdo">—</b></div>
+    <div class="vtile"><span class="cap">行驶方向</span><div class="vdir"><span class="word" id="vDir">—</span><svg class="vcompass" id="vDirIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.25" opacity=".28"/><path d="M12 2.7 15.5 12 12 10.4 8.5 12Z" fill="currentColor"/><path d="M12 21.3 15.5 12 12 13.6 8.5 12Z" fill="currentColor" opacity=".32"/></svg></div></div>
+    <div class="vtile"><span class="cap">车辆电源</span><b class="val" id="vPwr">—</b><span class="sub" id="vLv"></span></div>
+    <div class="vtile"><span class="cap">GPS</span><div class="vgps"><div class="vgps-main"><b class="val" id="vAlt">—</b><span class="sub" id="vSats"></span></div><div class="vcoord"><b class="val" id="vLat">—</b><b class="val" id="vLon"></b></div></div></div>
   </div>
 </div>
 
@@ -573,14 +663,6 @@ window.fetch = function(url, opts){
   <div class="hint">亮度全局生效 · 限速低于门槛的路段不亮灯</div>
 </div>
 
-<div class="card" id="scanCard" style="display:none">
-  <div class="chead">白框修复 · 扫描周期</div>
-  <div class="gline">
-    <div class="glab">扫描间隔<b id="snow">—</b></div>
-    <div class="chips grid grid4" id="schips"></div>
-  </div>
-  <div class="hint">数字越小切回 CarLife 时白框消失越快，越大越省界面线程开销 · 30–10000 ms</div>
-</div>
 
 <div class="card">
   <div class="chead">功能插件<button class="hoact" id="bulkBtn">全部暂停</button></div>
@@ -646,10 +728,6 @@ async function refresh(){
     const r = await fetch('/api/state', {cache:'no-store'});
     const list = await r.json();
     const el = document.getElementById('list');
-    const scanCard = document.getElementById('scanCard');
-    const borderIt = list.find(x => x.id === 'borderfix');
-    const showScan = !!(borderIt && borderIt.on);
-    if (scanCard) scanCard.style.display = showScan ? '' : 'none';
     if (!list.length){ el.innerHTML = '<div class="empty">没有配置功能</div>'; return; }
     lastList = list;
     const anyOn = list.some(x => x.on);
@@ -724,9 +802,10 @@ async function refreshChg(){
     const stMap = {'charging':'充电中','chargingFinished':'已充满','notReadyForCharging':'未就绪','off':'充电已关闭'};
     const kind = (j.dc === 'connected') ? '直流快充' : ((j.ac === 'connected') ? '交流慢充' : '');
     let st;
-    if (charging) st = kind ? kind + '中' : '正在充电';
-    else if (j.state === 'chargingFinished') st = '已充满';
-    else st = kind ? (kind + ' · ' + (j.plugged ? '已插枪' : '未插枪')) : (j.plugged ? '已插枪' : '未插枪');
+    if (charging) st = (kind ? kind + ' · ' : '') + '正在充电';
+    else if (j.state === 'chargingFinished') st = (kind ? kind + ' · ' : '') + '已充满';
+    else if (j.plugged) st = (kind ? kind + ' · ' : '') + '已插枪 · 未充电';
+    else st = '未插枪';
     const kwTxt = (pw === null) ? '' : pw.toFixed(1);
     m.innerHTML = '<span class="m1">' + st + '</span>' + (kwTxt ? '<span class="m2"><b>' + kwTxt + '</b><em>kW</em></span>' : '');
     const w = soc === null ? 0 : Math.max(0, Math.min(100, soc));
@@ -741,6 +820,27 @@ async function refreshChg(){
     const bp1=document.getElementById('batPct'); if(bp1) bp1.textContent='--';
   }
 }
+function fmtCoord(v, isLat){
+  if (v === null || v === undefined) return '—';
+  const dir = isLat ? (v >= 0 ? '北纬' : '南纬') : (v >= 0 ? '东经' : '西经');
+  let a = Math.abs(Number(v));
+  let d = Math.floor(a);
+  let mf = (a - d) * 60;
+  let m = Math.floor(mf + 1e-9);
+  let s = Math.round((mf - m) * 60);
+  if (s >= 60) { s -= 60; m += 1; }
+  if (m >= 60) { m -= 60; d += 1; }
+  return dir + d + '度' + m + '分' + s + '秒';
+}
+function headingWord(deg){
+  const dirs = ['北','北偏东','东北偏北','东北','东北偏东','东偏北',
+                '东','东偏南','东南偏东','东南','东南偏南','南偏东',
+                '南','南偏西','西南偏南','西南','西南偏西','西偏南',
+                '西','西偏北','西北偏西','西北','西北偏北','北偏西'];
+  let idx = Math.round(deg / 15) % 24;
+  if (idx < 0) idx += 24;
+  return dirs[idx];
+}
 async function refreshVeh(){
   try {
     const r = await fetch('/api/vehicle', {cache:'no-store'});
@@ -752,29 +852,34 @@ async function refreshVeh(){
     };
     set('vRange', j.range, 'km');
     set('vOdo', j.odo, 'km');
-    const tape = document.getElementById('vTape');
-    if (tape) {
-      if (!tape.childElementCount) {
-        const d8 = ['北','东北','东','东南','南','西南','西','西北'];
-        let hs = '';
-        for (let c = 0; c < 3; c++) for (let i = 0; i < 8; i++) hs += '<span>' + d8[i] + '</span>';
-        tape.innerHTML = hs;
-      }
-      if (j.heading !== null && j.heading !== undefined) {
-        const raw = Math.round(j.heading) % 360;
-        const deg = raw < 0 ? raw + 360 : raw;
-        // 每格 45°；格子宽与可视宽度都按实际布局量，避免刻度与箭头错位
-        const k = deg / 45;
-        const sw = (tape.children[0] && tape.children[0].offsetWidth) || 32;
-        const vw = (tape.parentElement && tape.parentElement.offsetWidth) || 152;
-        tape.style.transform = 'translateX(' + (vw / 2 - sw / 2 - (8 + k) * sw).toFixed(1) + 'px)';
-        const idx = Math.round(k) % 8;
-        const spans = tape.children;
-        for (let i = 0; i < spans.length; i++) spans[i].classList.toggle('on', i === 8 + idx);
-        const dg = document.getElementById('vDeg');
-        if (dg) dg.textContent = deg + '°';
+    const dir = document.getElementById('vDir');
+    const icon = document.getElementById('vDirIcon');
+    if (dir) dir.textContent = (j.heading === null || j.heading === undefined) ? '—' : headingWord(j.heading);
+    if (icon) {
+      if (j.heading === null || j.heading === undefined) icon.style.opacity = '.25';
+      else { icon.style.opacity = '1'; icon.style.transform = 'rotate(' + Number(j.heading) + 'deg)'; }
+    }
+    const pwr = document.getElementById('vPwr');
+    const lv = document.getElementById('vLv');
+    if (pwr) pwr.textContent = j.power || '—';
+    const lvVolt = (j.lv_volt !== null && j.lv_volt !== undefined && j.lv_volt > 1) ? j.lv_volt.toFixed(1) + 'V · ' : '';
+    if (lv) lv.textContent = (j.batt || j.lv_volt) ? ('12V 电瓶 ' + lvVolt + (j.batt || '正常')) : '';
+    const g = j.gps || {};
+    if (g.altitude === null || g.altitude === undefined) {
+      const alt = document.getElementById('vAlt'); if (alt) alt.innerHTML = '—';
+    } else {
+      const alt = document.getElementById('vAlt'); if (alt) alt.innerHTML = '<span class="pre">海拔</span> ' + Math.round(g.altitude) + '<em>m</em>';
+    }
+    const sats = document.getElementById('vSats');
+    if (sats) sats.textContent = (g.sats === null || g.sats === undefined) ? '' : ('卫星 ' + g.sats + ' 颗');
+    const lat = document.getElementById('vLat');
+    const lon = document.getElementById('vLon');
+    if (lat && lon) {
+      if (g.lat === null || g.lat === undefined || g.lon === null || g.lon === undefined) {
+        lat.textContent = '—'; lon.textContent = '';
       } else {
-        const hv=document.getElementById('vHead'); if(hv) hv.style.display='none';
+        lat.textContent = fmtCoord(g.lat, true);
+        lon.textContent = fmtCoord(g.lon, false);
       }
     }
   } catch(e) {}
@@ -848,54 +953,22 @@ async function setB(v){
     toast('灯带亮度 ' + v);
   } catch(e) { toast('设置失败'); }
 }
-const SCHIPVAL = [150, 200, 300, 500];
-let curS = 0;
-function renderS(){
-  const el = document.getElementById('schips');
-  if (!el) return;
-  el.innerHTML = SCHIPVAL.map(v => '<button class="chip'+(String(v)===String(curS)?' sel':'')+'" data-s="'+v+'">'+v+'</button>').join('');
-  el.querySelectorAll('.chip').forEach(b => b.onclick = () => setS(b.dataset.s));
-  const sn = document.getElementById('snow');
-  if (sn) sn.textContent = curS ? curS + ' ms' : '—';
-}
-async function loadS(){
-  try {
-    const r = await fetch('/api/scanms', {cache:'no-store'});
-    const j = await r.json();
-    if (j.ok) { curS = j.ms; }
-    renderS();
-  } catch(e) { renderS(); }
-}
-async function setS(v){
-  try {
-    const r = await fetch('/api/scanms?v='+encodeURIComponent(v), {method:'POST'});
-    if (!r.ok) { toast('设置失败'); return; }
-    const j = await r.json();
-    curS = j.ms || Number(v);
-    renderS();
-    toast('扫描周期 ' + curS + ' ms');
-  } catch(e) { toast('设置失败'); }
-}
 async function loadVer(){
   const el = document.getElementById('footVer');
   if (!el) return;
   try {
     const r = await fetch('/api/version', {cache:'no-store'});
     const j = await r.json();
-    el.textContent = 'VW HUB · v' + (j.version || 'dev');
+    el.textContent = 'VW HUB · 更新 ' + (j.version && j.version !== 'dev' ? j.version : '预览模式');
   } catch(e) {
     el.textContent = 'VW HUB · 预览模式';
   }
 }
 loadVer();
-loadMin(); loadB(); loadS(); refresh(); refreshChg(); refreshVeh();
+loadMin(); loadB(); refresh(); refreshChg(); refreshVeh();
 setInterval(refresh, 5000);
 setInterval(refreshChg, 5000);
 setInterval(refreshVeh, 3000);
-setInterval(function(){
-  const c = document.getElementById('scanCard');
-  if (c && c.style.display !== 'none') loadS();
-}, 10000);
 
 // PWA：注册 service worker（HTTP 局域网下浏览器会拒绝，失败就静默跳过）
 if ('serviceWorker' in navigator) {
@@ -909,6 +982,7 @@ if ('serviceWorker' in navigator) {
   <h4>演示数据 · 可自由拖动</h4>
   <div class="dseg" id="dseg">
     <button data-k="none" class="on">未插枪</button>
+    <button data-k="idle">已插枪 未充电</button>
     <button data-k="ac">交流慢充</button>
     <button data-k="dc">直流快充</button>
   </div>
@@ -947,8 +1021,9 @@ if ('serviceWorker' in navigator) {
     const b = e.target.closest('button');
     if (!b) return;
     DEMO.kind = b.dataset.k;
+    if (DEMO.kind === 'none' || DEMO.kind === 'idle') DEMO.power = 0;
     if (DEMO.kind === 'dc' && DEMO.power < 20) DEMO.power = 87.5;
-    if (DEMO.kind === 'ac' && DEMO.power > 25) DEMO.power = 7.5;
+    if (DEMO.kind === 'ac' && (DEMO.power < 0.5 || DEMO.power > 25)) DEMO.power = 7.5;
     paint(); bump();
   };
   $('dSoc').oninput = e => { DEMO.soc = Number(e.target.value); $('vSoc').textContent = DEMO.soc.toFixed(1) + '%'; bump(); };

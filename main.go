@@ -57,7 +57,11 @@ var srvKEY []byte
 var caCRT []byte
 
 const (
-	cmBase = "http://[fd53:7cb8:383:3::106]:29738/ChargingManagementCore"
+	cmBase      = "http://[fd53:7cb8:383:3::106]:29738/ChargingManagementCore"
+	cmExtBase   = "http://[fd53:7cb8:383:3::106]:29739/ChargingManagementExtended"
+	energyBase  = "http://[fd53:7cb8:383:3::73]:49531/energystorage"
+	tempURL     = "http://[fd53:7cb8:383:3::73]:29723/Temperature/temperatures/"
+	vehStateURL = "http://[fd53:7cb8:383:3::73]:49525/vehicledynamics/vehicleStates/"
 )
 
 type Function struct {
@@ -165,15 +169,18 @@ func toggleHandler(w http.ResponseWriter, r *http.Request) {
 var httpClient = &http.Client{Timeout: 3 * time.Second}
 
 type viItem struct {
-	CurrentValue *float64 `json:"currentValue"`
-	Type         string   `json:"type"`
-	UnitPower    string   `json:"unitPower"`
+	CurrentValue      *float64 `json:"currentValue"`
+	Type              string   `json:"type"`
+	UnitPower         string   `json:"unitPower"`
+	RestrictionReason string   `json:"restrictionReason"`
 }
 type viResp struct {
 	Data []viItem `json:"data"`
 }
 type piItem struct {
 	CurrentChargeState string `json:"currentChargeState"`
+	ActiveTargetSoc    string `json:"activeTargetSoc"`
+	ChargeTimeDisplay  string `json:"chargeTimeDisplay"`
 }
 type piResp struct {
 	Data []piItem `json:"data"`
@@ -195,60 +202,81 @@ func getJSON(url string, v interface{}) error {
 	return json.NewDecoder(r.Body).Decode(v)
 }
 
+// 采集专用：上游服务没就绪时快速失败（800ms），单个接口卡住不拖累整轮。
+var collectClient = &http.Client{Timeout: 800 * time.Millisecond}
+
+func collectJSON(url string, v interface{}) error {
+	r, err := collectClient.Get(url)
+	if err != nil {
+		return err
+	}
+	defer r.Body.Close()
+	return json.NewDecoder(r.Body).Decode(v)
+}
+
+// 缓存超过这个年龄就不再当作当前值返回
+const liveMaxAgeMs = 30000
+
 func chargingHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
 	json.NewEncoder(w).Encode(chargingData())
 }
 
+// 不再在请求里现查上游：直接返回采集循环维护的 live.Charge 缓存，并带上数据年龄 age_ms。
+// ok = 最近一次采集成功且数据未过期；age_ms < 0 表示还没有任何有效采集；
+// 超过 30 秒的旧值直接返回 nil，不拿旧数据冒充当前值。
 func chargingData() map[string]interface{} {
+	liveMu.Lock()
+	c := live.Charge
+	liveMu.Unlock()
+	age := int64(-1)
+	if c.Ts > 0 {
+		age = time.Now().UnixMilli() - c.Ts
+	}
+	unit := c.Unit
+	if unit == "" {
+		unit = "kW"
+	}
+	fresh := c.Ok && age >= 0 && age < liveMaxAgeMs
 	out := map[string]interface{}{
 		"soc":     nil,
 		"power":   nil,
-		"unit":    "kW",
+		"unit":    unit,
 		"state":   "",
 		"plugged": false,
 		"ac":      "disconnected",
 		"dc":      "disconnected",
-		"ok":      true,
+		"energy":  nil, // 本次充电电量 kWh（仅在车机提供有效值时）
+		"remain":  nil, // 预计充满剩余分钟数（车机未在充电时会标记 invalid）
+		"ok":      fresh,
+		"age_ms":  age,
 	}
-	var vi viResp
-	if err := getJSON(cmBase+"/valueIndications/", &vi); err != nil {
-		out["ok"] = false
-		out["err"] = "valueIndications: " + err.Error()
-	} else {
-		for _, it := range vi.Data {
-			if it.CurrentValue == nil {
-				continue
-			}
-			switch it.Type {
-			case "chargingProcessInformationChargePower":
-				out["power"] = *it.CurrentValue
-				if it.UnitPower != "" {
-					out["unit"] = it.UnitPower
-				}
-			case "chargingProcessInformationCurrentSoc":
-				out["soc"] = *it.CurrentValue
-			}
-		}
+	if age < 0 || age >= liveMaxAgeMs {
+		return out
 	}
-	var pi piResp
-	if err := getJSON(cmBase+"/chargingProcessInformation", &pi); err == nil && len(pi.Data) > 0 {
-		out["state"] = pi.Data[0].CurrentChargeState
+	if c.Soc != nil {
+		out["soc"] = *c.Soc
 	}
-	var pl plugResp
-	if err := getJSON(cmBase+"/chargingPlugs/", &pl); err == nil {
-		for _, p := range pl.Data {
-			if p.PlugConnectionState == "connected" {
-				out["plugged"] = true
-			}
-			switch p.PlugType {
-			case "GbtAc":
-				out["ac"] = p.PlugConnectionState
-			case "GbtDc":
-				out["dc"] = p.PlugConnectionState
-			}
-		}
+	if c.Power != nil {
+		out["power"] = *c.Power
 	}
+	if c.Energy != nil {
+		out["energy"] = *c.Energy
+	}
+	if c.Remain != nil {
+		out["remain"] = *c.Remain
+	}
+	if c.State != "" {
+		out["state"] = c.State
+	}
+	if c.AC != "" {
+		out["ac"] = c.AC
+	}
+	if c.DC != "" {
+		out["dc"] = c.DC
+	}
+	out["plugged"] = c.Plugged
 	return out
 }
 
@@ -440,13 +468,38 @@ type liveState struct {
 	Charge struct {
 		Soc     *float64 `json:"soc"`
 		Power   *float64 `json:"power"`
+		Energy  *float64 `json:"energy"`
+		Remain  *float64 `json:"remain"`
 		State   string   `json:"state"`
+		Unit    string   `json:"unit"`
 		Plugged bool     `json:"plugged"`
 		AC      string   `json:"ac"`
 		DC      string   `json:"dc"`
 		Ok      bool     `json:"ok"`
 		Ts      int64    `json:"ts"`
 	} `json:"charge"`
+	Gps struct {
+		Ok       bool    `json:"ok"`
+		Heading  int     `json:"heading"`
+		Altitude float64 `json:"altitude"`
+		Lat      float64 `json:"lat"`
+		Lon      float64 `json:"lon"`
+		Sats     int     `json:"sats"`
+		Ts       int64   `json:"ts"`
+	} `json:"gps"`
+	Extra struct {
+		OutsideTemp  *float64 `json:"outside_temp"`
+		LvVolt       *float64 `json:"lv_volt"`
+		LvSoc        *float64 `json:"lv_soc"`
+		HvVolt       *float64 `json:"hv_volt"`
+		Ignition     string   `json:"ignition"`
+		KeyContact   string   `json:"key_contact"`
+		ParkBrake    string   `json:"park_brake"`
+		DrivingReady string   `json:"driving_ready"`
+		ComfortReady string   `json:"comfort_ready"`
+		Ok           bool     `json:"ok"`
+		Ts           int64    `json:"ts"`
+	} `json:"extra"`
 }
 
 var (
@@ -469,7 +522,7 @@ func fetchBody(url string) ([]byte, error) {
 
 func collectSpeed(ms int64) {
 	var s spdResp
-	if err := getJSON(speedURL, &s); err == nil {
+	if err := collectJSON(speedURL, &s); err == nil {
 		for _, it := range s.Data {
 			if it.Name == "velocityPrimary" {
 				liveMu.Lock()
@@ -488,7 +541,7 @@ func collectLimit(ms int64) {
 	// 限速来源改为交通标志识别（trafficSigns）：车头/地图数据库给出的真实限速值。
 	// 旧的 navinterface 只有起终点，没有 speedLimit 字段，已废弃。
 	var s signResp
-	if err := getJSON(signURL, &s); err != nil {
+	if err := collectJSON(signURL, &s); err != nil {
 		liveMu.Lock()
 		live.Limit.Ok = false
 		liveMu.Unlock()
@@ -515,7 +568,7 @@ func collectLimit(ms int64) {
 // （PrimaryMaxRange 是理想工况最大值，会明显偏大，不能用）
 func collectRange(ms int64) {
 	var s rangeResp
-	if err := getJSON(rangeURL, &s); err == nil {
+	if err := collectJSON(rangeURL, &s); err == nil {
 		pick := func(t string) *float64 {
 			for _, it := range s.Data {
 				if it.Type != t {
@@ -547,7 +600,7 @@ func collectRange(ms int64) {
 // 总里程：Distance/distances 里 totalDistanceKilometer
 func collectOdo(ms int64) {
 	var s distResp
-	if err := getJSON(odoURL, &s); err == nil {
+	if err := collectJSON(odoURL, &s); err == nil {
 		for _, it := range s.Data {
 			if it.DistanceName == "totalDistanceKilometer" {
 				liveMu.Lock()
@@ -565,7 +618,7 @@ func collectOdo(ms int64) {
 // 电源状态 + 12V 电池管理状态
 func collectPwr(ms int64) {
 	var s pmResp
-	if err := getJSON(pwrURL, &s); err == nil && len(s.Data) > 0 {
+	if err := collectJSON(pwrURL, &s); err == nil && len(s.Data) > 0 {
 		liveMu.Lock()
 		live.Pwr.State, live.Pwr.Batt, live.Pwr.Ok, live.Pwr.Ts = s.Data[0].PowerStates, s.Data[0].Batterymanagments, true, ms
 		liveMu.Unlock()
@@ -576,60 +629,253 @@ func collectPwr(ms int64) {
 	liveMu.Unlock()
 }
 
+// 充电：三个上游接口并发查、统一 800ms 超时；全部成功才刷新缓存与时间戳，
+// 任一失败只把 Ok 置 false（保留上次值和时间，由 chargingData 按 age_ms 判断是否过期）。
 func collectCharge(ms int64) {
-	ac, dc, st := "", "", ""
-	var plugged bool
-	ok := true
-
 	var pl plugResp
-	if err := getJSON(cmBase+"/chargingPlugs/", &pl); err == nil {
-		for _, p := range pl.Data {
-			switch p.PlugType {
-			case "GbtAc":
-				ac = p.PlugConnectionState
-			case "GbtDc":
-				dc = p.PlugConnectionState
-			}
-			if p.PlugConnectionState == "connected" {
-				plugged = true
-			}
-		}
-	} else {
-		ok = false
-	}
-
 	var pi piResp
-	if err := getJSON(cmBase+"/chargingProcessInformation", &pi); err == nil && len(pi.Data) > 0 {
-		st = pi.Data[0].CurrentChargeState
-	} else {
-		ok = false
+	var vi viResp
+	var wg sync.WaitGroup
+	var errPl, errPi, errVi error
+	wg.Add(3)
+	go func() { defer wg.Done(); errPl = collectJSON(cmBase+"/chargingPlugs/", &pl) }()
+	go func() { defer wg.Done(); errPi = collectJSON(cmBase+"/chargingProcessInformation", &pi) }()
+	go func() { defer wg.Done(); errVi = collectJSON(cmBase+"/valueIndications/", &vi) }()
+	wg.Wait()
+
+	if errPl != nil || errPi != nil || errVi != nil || len(pi.Data) == 0 {
+		liveMu.Lock()
+		live.Charge.Ok = false
+		liveMu.Unlock()
+		return
 	}
 
-	var soc, pw *float64
-	var vi viResp
-	if err := getJSON(cmBase+"/valueIndications/", &vi); err == nil {
-		for _, it := range vi.Data {
-			if it.CurrentValue == nil {
-				continue
-			}
-			switch it.Type {
-			case "chargingProcessInformationCurrentSoc":
-				v := *it.CurrentValue
-				soc = &v
-			case "chargingProcessInformationChargePower":
-				v := *it.CurrentValue
-				pw = &v
-			}
+	ac, dc := "", ""
+	var plugged bool
+	for _, p := range pl.Data {
+		switch p.PlugType {
+		case "GbtAc":
+			ac = p.PlugConnectionState
+		case "GbtDc":
+			dc = p.PlugConnectionState
 		}
-	} else {
-		ok = false
+		if p.PlugConnectionState == "connected" {
+			plugged = true
+		}
+	}
+	st := pi.Data[0].CurrentChargeState
+
+	var soc, pw, en, rem *float64
+	unit := ""
+	var remFull *float64
+	for _, it := range vi.Data {
+		if it.CurrentValue == nil || it.RestrictionReason != "" {
+			continue
+		}
+		v := *it.CurrentValue
+		switch it.Type {
+		case "chargingProcessInformationCurrentSoc":
+			soc = &v
+		case "chargingProcessInformationChargePower":
+			pw = &v
+			unit = it.UnitPower
+		case "chargingProcessInformationChargeEnergy":
+			en = &v
+		case "chargingProcessInformationRemainingChargeTimeComplete":
+			rem = &v
+		case "chargingProcessInformationRemainingChargeTimeFull":
+			remFull = &v
+		}
+	}
+	if rem == nil {
+		rem = remFull
 	}
 
 	liveMu.Lock()
 	live.Charge.Soc, live.Charge.Power = soc, pw
+	live.Charge.Energy, live.Charge.Remain = en, rem
 	live.Charge.State, live.Charge.Plugged = st, plugged
 	live.Charge.AC, live.Charge.DC = ac, dc
-	live.Charge.Ok, live.Charge.Ts = ok, ms
+	live.Charge.Unit = unit
+	live.Charge.Ok, live.Charge.Ts = true, ms
+	liveMu.Unlock()
+}
+
+// 车辆开关状态：点火 / 钥匙 / 驻车 / 可行驶
+type vehStatesResp struct {
+	Data []struct {
+		Name        string `json:"name"`
+		SwitchValue string `json:"switchValue"`
+	} `json:"data"`
+}
+
+func collectVehStates(ms int64) {
+	var s vehStatesResp
+	ok := false
+	ign, key, brake, drive, comfort := "", "", "", "", ""
+	if err := collectJSON(vehStateURL, &s); err == nil && len(s.Data) > 0 {
+		ok = true
+		for _, it := range s.Data {
+			switch it.Name {
+			case "ignition":
+				ign = it.SwitchValue
+			case "keyContact":
+				key = it.SwitchValue
+			case "parkBrake":
+				brake = it.SwitchValue
+			case "drivingReady":
+				drive = it.SwitchValue
+			case "comfortReadyState":
+				comfort = it.SwitchValue
+			}
+		}
+	}
+	liveMu.Lock()
+	live.Extra.Ok = ok
+	live.Extra.Ignition, live.Extra.KeyContact = ign, key
+	live.Extra.ParkBrake, live.Extra.DrivingReady, live.Extra.ComfortReady = brake, drive, comfort
+	live.Extra.Ts = ms
+	liveMu.Unlock()
+}
+
+// 车外温度：Temperature/temperatures
+type tempResp struct {
+	Data []struct {
+		CurentValue    *float64 `json:"curentValue"`
+		CurrentValue   *float64 `json:"currentValue"`
+		IsValueInvalid bool     `json:"isValueInvalid"`
+		Type           string   `json:"type"`
+	} `json:"data"`
+}
+
+func collectTemp(ms int64) {
+	var s tempResp
+	var picked *float64
+	if err := collectJSON(tempURL, &s); err == nil {
+		var alt *float64
+		for _, it := range s.Data {
+			if it.IsValueInvalid {
+				continue
+			}
+			v := it.CurentValue
+			if v == nil {
+				v = it.CurrentValue
+			}
+			if v == nil {
+				continue
+			}
+			val := *v
+			switch it.Type {
+			case "outsideTemperatureFilteredUserUnit":
+				picked = &val
+			case "outsideTemperatureFilteredCelsius":
+				alt = &val
+			}
+		}
+		if picked == nil {
+			picked = alt
+		}
+	}
+	liveMu.Lock()
+	if picked != nil {
+		live.Extra.OutsideTemp = picked
+	}
+	liveMu.Unlock()
+}
+
+// 动力电池 / 12V 电瓶：energystorage；电压为 0 时车机并未真正上报，按不可用处理
+type batteryObj struct {
+	Type    string `json:"type"`
+	Voltage struct {
+		ID string `json:"id"`
+	} `json:"voltage"`
+	StateOfCharge struct {
+		ID string `json:"id"`
+	} `json:"stateOfCharge"`
+}
+type batteryResp struct {
+	Data []batteryObj `json:"data"`
+}
+type energyVIResp struct {
+	Data []struct {
+		ID                string   `json:"id"`
+		Name              string   `json:"name"`
+		CurrentValue      *float64 `json:"currentValue"`
+		RestrictionReason string   `json:"restrictionReason"`
+	} `json:"data"`
+}
+
+func collectBatteries(ms int64) {
+	var b batteryResp
+	var vi energyVIResp
+	if err := collectJSON(energyBase+"/batteries/", &b); err != nil {
+		return
+	}
+	if err := collectJSON(energyBase+"/valueIndications/", &vi); err != nil {
+		return
+	}
+	vals := map[string]float64{}
+	for _, it := range vi.Data {
+		if it.CurrentValue != nil && it.RestrictionReason == "" {
+			vals[it.ID] = *it.CurrentValue
+		}
+	}
+	var lvVolt, lvSoc, hvVolt *float64
+	for _, bat := range b.Data {
+		switch bat.Type {
+		case "lowVoltage":
+			if v, ok := vals[bat.Voltage.ID]; ok && v > 1 {
+				lvVolt = &v
+			}
+			if v, ok := vals[bat.StateOfCharge.ID]; ok && v > 0 {
+				lvSoc = &v
+			}
+		case "highVoltage":
+			if v, ok := vals[bat.Voltage.ID]; ok && v > 50 {
+				hvVolt = &v
+			}
+		}
+	}
+	liveMu.Lock()
+	live.Extra.LvVolt, live.Extra.LvSoc, live.Extra.HvVolt = lvVolt, lvSoc, hvVolt
+	liveMu.Unlock()
+}
+
+type gnssSimpleResp struct {
+	Data []struct {
+		Direction    string `json:"direction"`
+		Speed        string `json:"speed"`
+		Latitude     string `json:"latitude"`
+		Longitude    string `json:"longitude"`
+		Altitude     string `json:"altitude"`
+		SatelliteCnt int    `json:"satellite_cnt"`
+		Status       bool   `json:"status"`
+	} `json:"data"`
+}
+
+// 定位：航向 / 海拔 / 经纬度 / 卫星数
+func collectGnss(ms int64) {
+	var g gnssSimpleResp
+	if err := collectJSON(gnssBase+"/simple/", &g); err != nil || len(g.Data) == 0 {
+		liveMu.Lock()
+		live.Gps.Ok = false
+		liveMu.Unlock()
+		return
+	}
+	d := g.Data[0]
+	dir, _ := strconv.ParseFloat(d.Direction, 64)
+	lat, _ := strconv.ParseFloat(d.Latitude, 64)
+	lon, _ := strconv.ParseFloat(d.Longitude, 64)
+	alt, _ := strconv.ParseFloat(d.Altitude, 64)
+	for dir < 0 {
+		dir += 360
+	}
+	liveMu.Lock()
+	live.Gps.Ok = d.Status || lat != 0 || lon != 0
+	live.Gps.Heading = int(dir+0.5) % 360
+	live.Gps.Lat, live.Gps.Lon, live.Gps.Altitude = lat, lon, alt
+	live.Gps.Sats = d.SatelliteCnt
+	live.Gps.Ts = ms
 	liveMu.Unlock()
 }
 
@@ -709,27 +955,52 @@ VW_CHG_TS=%d
 func collectorLoop() {
 	tick := 0
 	for {
-		ms := time.Now().UnixMilli()
+		start := time.Now()
+		ms := start.UnixMilli()
 		liveMu.Lock()
 		live.Ts = ms
 		liveMu.Unlock()
 
-		collectSpeed(ms)
-		collectLimit(ms)
+		// 各采集项并发执行：单个上游没就绪（800ms 超时）不会卡住其它项
+		var wg sync.WaitGroup
+		run := func(f func(int64)) {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				defer func() { recover() }()
+				f(ms)
+			}()
+		}
+		run(collectSpeed)
+		run(collectLimit)
 		if tick%2 == 0 { // 充电数据 2 秒一次，够用且更轻
-			collectCharge(ms)
+			run(collectCharge)
+			run(collectGnss)
 		}
 		if tick%3 == 0 { // 车辆信息 3 秒一次
-			collectPwr(ms)
+			run(collectPwr)
+			run(collectVehStates)
 		}
-		if tick%5 == 0 { // 续航/总里程 5 秒一次，变化很慢
-			collectRange(ms)
-			collectOdo(ms)
+		if tick%5 == 0 { // 续航/总里程/温度/电瓶 5 秒一次，变化很慢
+			run(collectRange)
+			run(collectOdo)
+			run(collectTemp)
+			run(collectBatteries)
+		}
+
+		// 最多等 900ms 就把已拿到的数据写进缓存，慢的项留给下一轮
+		done := make(chan struct{})
+		go func() { wg.Wait(); close(done) }()
+		select {
+		case <-done:
+		case <-time.After(900 * time.Millisecond):
 		}
 		writeLive()
 
 		tick++
-		time.Sleep(time.Second)
+		if el := time.Since(start); el < time.Second {
+			time.Sleep(time.Second - el)
+		}
 	}
 }
 
@@ -744,76 +1015,117 @@ func liveHandler(w http.ResponseWriter, r *http.Request) {
 
 const gnssBase = "http://[::1]:30001/gnss"
 
-type gnssSimpleResp struct {
-	Data []struct {
-		Direction string `json:"direction"`
-		Speed     string `json:"speed"`
-		Latitude  string `json:"latitude"`
-		Longitude string `json:"longitude"`
-	} `json:"data"`
-}
-
-// gnssHeading 读取车辆当前航向角（0=正北，顺时针）
-func gnssHeading() (int, bool) {
-	var g gnssSimpleResp
-	if err := getJSON(gnssBase+"/simple/", &g); err != nil || len(g.Data) == 0 {
-		return 0, false
-	}
-	d, err := strconv.ParseFloat(g.Data[0].Direction, 64)
-	if err != nil {
-		return 0, false
-	}
-	for d < 0 {
-		d += 360
-	}
-	return int(d+0.5) % 360, true
-}
-
-// 车辆信息：续航 / 总里程 / 车速 / 限速 / 电源 / 电池管理
+// 车辆信息：续航 / 总里程 / 车速 / 限速 / 电源 / 电池管理 / 定位 / 温度 / 车辆状态
 func vehicleHandler(w http.ResponseWriter, r *http.Request) {
 	liveMu.Lock()
 	s := live
 	liveMu.Unlock()
 
-	powerTxt := map[string]string{"on": "已上电", "off": "已断电", "standby": "待机"}[s.Pwr.State]
+	powerTxt := map[string]string{
+		"on": "已上电", "off": "已断电", "standby": "待机",
+		"standbyRestricted": "待机（受限）", "standbyPowerSaveOne": "待机节能 1",
+		"standbyPowerSaveTwo": "待机节能 2", "onDiagnosis": "诊断模式",
+		"onActivePhoneCall": "通话中上电", "onSoftwareDownLoad": "软件升级",
+		"digitalClusterIntegration": "数字仪表联动", "inputOutputController": "正在关机",
+	}[s.Pwr.State]
 	if powerTxt == "" {
 		powerTxt = s.Pwr.State
 	}
-	battTxt := map[string]string{"noLimitation": "正常", "limitation": "受限", "critical": "告警"}[s.Pwr.Batt]
+	battTxt := map[string]string{
+		"noLimitation": "正常", "lockIntensivePowerConsumer": "限制大功率电器",
+		"lockInfotainmentElectronics": "限制信息娱乐", "shutDownIndication": "即将断电",
+	}[s.Pwr.Batt]
 	if battTxt == "" {
 		battTxt = s.Pwr.Batt
 	}
 
+	now := time.Now().UnixMilli()
+	// 超过 liveMaxAgeMs 的缓存值不再当作当前值返回（ok 也要反映这一点）
+	fresh := func(ts int64, ok bool) bool { return ok && ts > 0 && now-ts < liveMaxAgeMs }
+	ageOf := func(ts int64) int64 {
+		if ts <= 0 {
+			return -1
+		}
+		return now - ts
+	}
+	maxAge := ageOf(s.Range.Ts)
+	if a := ageOf(s.Odo.Ts); a > maxAge {
+		maxAge = a
+	}
+	if a := ageOf(s.Gps.Ts); a > maxAge {
+		maxAge = a
+	}
+	rangeOk := fresh(s.Range.Ts, s.Range.Ok)
+	odoOk := fresh(s.Odo.Ts, s.Odo.Ok)
+	gpsOk := fresh(s.Gps.Ts, s.Gps.Ok)
+	pwrOk := fresh(s.Pwr.Ts, s.Pwr.Ok)
+
 	out := map[string]interface{}{
-		"ok":       true,
-		"range":    nil,
-		"odo":      nil,
-		"speed":    nil,
-		"limit":    nil,
-		"power":    nil,
-		"batt":     nil,
-		"heading":  nil,
-		"range_ok": s.Range.Ok,
-		"pwr_ok":   s.Pwr.Ok,
+		"ok":            rangeOk || odoOk || gpsOk || pwrOk,
+		"age_ms":        maxAge,
+		"range":         nil,
+		"odo":           nil,
+		"speed":         nil,
+		"limit":         nil,
+		"power":         nil,
+		"batt":          nil,
+		"heading":       nil,
+		"range_ok":      rangeOk,
+		"pwr_ok":        pwrOk,
+		"outside_temp":  nil,
+		"lv_volt":       nil,
+		"lv_soc":        nil,
+		"hv_volt":       nil,
+		"ignition":      nil,
+		"key_contact":   nil,
+		"park_brake":    nil,
+		"driving_ready": nil,
+		"comfort_ready": nil,
 	}
-	if h, ok := gnssHeading(); ok {
-		out["heading"] = h
+	if gpsOk {
+		out["heading"] = s.Gps.Heading
+		out["gps"] = map[string]interface{}{
+			"heading":  s.Gps.Heading,
+			"altitude": s.Gps.Altitude,
+			"lat":      s.Gps.Lat,
+			"lon":      s.Gps.Lon,
+			"sats":     s.Gps.Sats,
+		}
 	}
-	if s.Range.Ok {
+	if rangeOk {
 		out["range"] = s.Range.Km
 	}
-	if s.Odo.Ok {
+	if odoOk {
 		out["odo"] = s.Odo.Km
 	}
-	if s.Speed.Ok {
+	if s.Speed.Ok && s.Speed.Ts > 0 && now-s.Speed.Ts < liveMaxAgeMs {
 		out["speed"] = int(s.Speed.V + 0.5)
 	}
-	if s.Limit.Ok && s.Limit.V > 0 {
+	if s.Limit.Ok && s.Limit.V > 0 && s.Limit.Ts > 0 && now-s.Limit.Ts < liveMaxAgeMs {
 		out["limit"] = s.Limit.V
 	}
-	if s.Pwr.Ok {
+	if pwrOk {
 		out["power"] = powerTxt
 		out["batt"] = battTxt
+	}
+	if s.Extra.OutsideTemp != nil {
+		out["outside_temp"] = *s.Extra.OutsideTemp
+	}
+	if s.Extra.LvVolt != nil {
+		out["lv_volt"] = *s.Extra.LvVolt
+	}
+	if s.Extra.LvSoc != nil {
+		out["lv_soc"] = *s.Extra.LvSoc
+	}
+	if s.Extra.HvVolt != nil {
+		out["hv_volt"] = *s.Extra.HvVolt
+	}
+	if s.Extra.Ok {
+		out["ignition"] = s.Extra.Ignition
+		out["key_contact"] = s.Extra.KeyContact
+		out["park_brake"] = s.Extra.ParkBrake
+		out["driving_ready"] = s.Extra.DrivingReady
+		out["comfort_ready"] = s.Extra.ComfortReady
 	}
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -823,20 +1135,14 @@ func vehicleHandler(w http.ResponseWriter, r *http.Request) {
 
 // ---- 车机 -> 安卓虚拟机 状态推送桥（车机主动连出去，安卓端不访问外网）----
 
-// 车机 -> 安卓端状态推送桥；地址通过环境变量 ANDROID_BRIDGE 配置，默认本机占位
-var androidBridge = func() string {
-	if v := os.Getenv("ANDROID_BRIDGE"); v != "" {
-		return v
-	}
-	return "http://127.0.0.1:8081/push"
-}()
+const androidBridge = "http://192.168.0.99:8081/push"
 
 var bridgeClient = &http.Client{Timeout: 4 * time.Second}
 
 type bridgeCmd struct {
-	ID         string `json:"id"`
-	Action     string `json:"action"`
-	Brightness *int   `json:"brightness"`
+	ID         string  `json:"id"`
+	Action     string  `json:"action"`
+	Brightness *int    `json:"brightness"`
 	MinLimit   *string `json:"minlimit"`
 }
 
