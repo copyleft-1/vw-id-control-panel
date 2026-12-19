@@ -6,5 +6,5 @@ iptables -C INPUT -s "$NET" -p tcp --dport 8080 -j ACCEPT 2>/dev/null \
   || iptables -I INPUT -s "$NET" -p tcp --dport 8080 -j ACCEPT
 iptables -C INPUT -s "$NET" -p tcp --dport 8443 -j ACCEPT 2>/dev/null \
   || iptables -I INPUT 1 -s "$NET" -p tcp --dport 8443 -j ACCEPT
-cd /data/lamp-panel || exit 1
-exec ./lamp-panel /data/lamp-panel/functions.json
+cd /data/control-panel || exit 1
+exec ./control-panel /data/control-panel/functions.json

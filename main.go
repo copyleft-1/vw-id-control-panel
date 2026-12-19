@@ -32,20 +32,8 @@ var carPhotoWide []byte
 //go:embed page.html
 var pageHTML []byte
 
-//go:embed manifest.webmanifest
-var manifestJSON []byte
-
-//go:embed sw.js
-var swJS []byte
-
 //go:embed icon-192.png
 var icon192 []byte
-
-//go:embed icon-512.png
-var icon512 []byte
-
-//go:embed apple-touch-icon.png
-var icon180 []byte
 
 //go:embed certs/srv.crt
 var srvCRT []byte
@@ -1228,7 +1216,7 @@ func bridgeLoop() {
 }
 
 func main() {
-	conf := "/data/lamp-panel/functions.json"
+	conf := "/data/control-panel/functions.json"
 	if len(os.Args) > 1 {
 		conf = os.Args[1]
 	}
@@ -1258,31 +1246,10 @@ func main() {
 		w.Header().Set("Cache-Control", "public, max-age=604800")
 		w.Write(carPhotoWide)
 	})
-	// PWA 资源
-	mux.HandleFunc("/manifest.webmanifest", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/manifest+json; charset=utf-8")
-		w.Header().Set("Cache-Control", "public, max-age=3600")
-		w.Write(manifestJSON)
-	})
-	mux.HandleFunc("/sw.js", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		w.Write(swJS)
-	})
 	mux.HandleFunc("/icon-192.png", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Cache-Control", "public, max-age=604800")
 		w.Write(icon192)
-	})
-	mux.HandleFunc("/icon-512.png", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Cache-Control", "public, max-age=604800")
-		w.Write(icon512)
-	})
-	mux.HandleFunc("/apple-touch-icon.png", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Cache-Control", "public, max-age=604800")
-		w.Write(icon180)
 	})
 	// 手机一次性安装用的根证书（安卓：设置→安全→加密与凭据→安装证书→CA证书）
 	mux.HandleFunc("/ca.crt", func(w http.ResponseWriter, r *http.Request) {
@@ -1303,7 +1270,7 @@ func main() {
 		w.Header().Set("Cache-Control", "no-store")
 		fmt.Fprintf(w, "{\"version\":%q}", buildVersion)
 	})
-	fmt.Println("lamp-panel listening on :8080")
+	fmt.Println("control-panel listening on :8080")
 	// HTTPS 通道 8443：安卓 Chrome 只在安全上下文里才允许"安装应用"和 Service Worker
 	go func() {
 		pair, err := tls.X509KeyPair(srvCRT, srvKEY)
@@ -1316,7 +1283,7 @@ func main() {
 			Handler:   mux,
 			TLSConfig: &tls.Config{Certificates: []tls.Certificate{pair}, MinVersion: tls.VersionTLS12},
 		}
-		fmt.Println("lamp-panel listening on :8443 (https)")
+		fmt.Println("control-panel listening on :8443 (https)")
 		if err := srv.ListenAndServeTLS("", ""); err != nil {
 			fmt.Fprintf(os.Stderr, "https: %v\n", err)
 		}
