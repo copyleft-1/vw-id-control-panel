@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/tls"
 	_ "embed"
 	"encoding/json"
@@ -77,11 +78,16 @@ func loadFuncs(path string) error {
 }
 
 func runShell(cmd string) (string, error) {
-	c := exec.Command("/bin/sh", "-c", cmd)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	c := exec.CommandContext(ctx, "/bin/sh", "-c", cmd)
 	var out bytes.Buffer
 	c.Stdout = &out
 	c.Stderr = &out
 	err := c.Run()
+	if ctx.Err() == context.DeadlineExceeded {
+		err = fmt.Errorf("command timeout")
+	}
 	return strings.TrimSpace(out.String()), err
 }
 
@@ -126,6 +132,8 @@ func toggleHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	cmd := f.Off
 	switch action {
+	case "off":
+		cmd = f.Off
 	case "on":
 		cmd = f.On
 	case "resume":
@@ -142,6 +150,9 @@ func toggleHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		cmd = f.Pause
+	default:
+		http.Error(w, "unknown action", http.StatusBadRequest)
+		return
 	}
 	mu.Lock()
 	out, err := runShell(cmd)
@@ -271,44 +282,6 @@ func chargingData() map[string]interface{} {
 const minLimitFile = "/data/speed-warn/minlimit"
 
 const brightCfg = "http://[fd53:7cb8:383:3::73]:49520/smartlight/configurations/bf271827-c55b-56c0-a9f8-956d338169fc"
-
-const scanMsPath = "/lge/app_rw/borderfix/scan.ms"
-
-// 白框修复 agent 的扫描周期：读/写 scan.ms，agent 按 mtime 变化自行热重调。
-func scanMsHandler(w http.ResponseWriter, r *http.Request) {
-	val := 0
-	read := func() int {
-		b, err := os.ReadFile(scanMsPath)
-		if err != nil {
-			return 0
-		}
-		n, e := strconv.Atoi(strings.TrimSpace(string(b)))
-		if e != nil {
-			return 0
-		}
-		return n
-	}
-	val = read()
-	if r.Method == "POST" {
-		v := strings.TrimSpace(r.URL.Query().Get("v"))
-		n, err := strconv.Atoi(v)
-		if err != nil || n < 30 || n > 10000 {
-			http.Error(w, "bad value", http.StatusBadRequest)
-			return
-		}
-		if err := os.WriteFile(scanMsPath, []byte(strconv.Itoa(n)+"\n"), 0644); err != nil {
-			http.Error(w, "write failed", http.StatusInternalServerError)
-			return
-		}
-		val = n
-	}
-	ok := val > 0
-	if val == 0 {
-		val = 100 // agent 默认值（scan.ms 为空时）
-	}
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	json.NewEncoder(w).Encode(map[string]interface{}{"ms": val, "ok": ok})
-}
 
 func brightnessHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
@@ -765,9 +738,7 @@ func collectTemp(ms int64) {
 		}
 	}
 	liveMu.Lock()
-	if picked != nil {
-		live.Extra.OutsideTemp = picked
-	}
+	live.Extra.OutsideTemp = picked
 	liveMu.Unlock()
 }
 
@@ -797,9 +768,15 @@ func collectBatteries(ms int64) {
 	var b batteryResp
 	var vi energyVIResp
 	if err := collectJSON(energyBase+"/batteries/", &b); err != nil {
+		liveMu.Lock()
+		live.Extra.LvVolt, live.Extra.LvSoc, live.Extra.HvVolt = nil, nil, nil
+		liveMu.Unlock()
 		return
 	}
 	if err := collectJSON(energyBase+"/valueIndications/", &vi); err != nil {
+		liveMu.Lock()
+		live.Extra.LvVolt, live.Extra.LvSoc, live.Extra.HvVolt = nil, nil, nil
+		liveMu.Unlock()
 		return
 	}
 	vals := map[string]float64{}
@@ -1262,7 +1239,6 @@ func main() {
 	mux.HandleFunc("/api/charging", chargingHandler)
 	mux.HandleFunc("/api/minlimit", minLimitHandler)
 	mux.HandleFunc("/api/brightness", brightnessHandler)
-	mux.HandleFunc("/api/scanms", scanMsHandler)
 	mux.HandleFunc("/api/live", liveHandler)
 	mux.HandleFunc("/api/vehicle", vehicleHandler)
 	mux.HandleFunc("/api/version", func(w http.ResponseWriter, r *http.Request) {
