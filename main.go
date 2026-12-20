@@ -814,8 +814,18 @@ type gnssSimpleResp struct {
 		Longitude    string `json:"longitude"`
 		Altitude     string `json:"altitude"`
 		SatelliteCnt int    `json:"satellite_cnt"`
+		Satellites   []struct {
+			Snr json.RawMessage `json:"snr"`
+		} `json:"satellites"`
 		Status       bool   `json:"status"`
 	} `json:"data"`
+}
+
+func gnssSnrValue(raw json.RawMessage) float64 {
+	s := strings.TrimSpace(string(raw))
+	s = strings.Trim(s, "\"")
+	v, _ := strconv.ParseFloat(s, 64)
+	return v
 }
 
 // 定位：航向 / 海拔 / 经纬度 / 卫星数
@@ -835,11 +845,22 @@ func collectGnss(ms int64) {
 	for dir < 0 {
 		dir += 360
 	}
+	// 上游 satellite_cnt 常驻 24 不更新，按 satellites 明细中有信号(snr>0)的数量统计
+	sats := d.SatelliteCnt
+	if len(d.Satellites) > 0 {
+		valid := 0
+		for _, sat := range d.Satellites {
+			if gnssSnrValue(sat.Snr) > 0 {
+				valid++
+			}
+		}
+		sats = valid
+	}
 	liveMu.Lock()
 	live.Gps.Ok = d.Status || lat != 0 || lon != 0
 	live.Gps.Heading = int(dir+0.5) % 360
 	live.Gps.Lat, live.Gps.Lon, live.Gps.Altitude = lat, lon, alt
-	live.Gps.Sats = d.SatelliteCnt
+	live.Gps.Sats = sats
 	live.Gps.Ts = ms
 	liveMu.Unlock()
 }
