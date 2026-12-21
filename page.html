@@ -536,6 +536,7 @@ html body .card.hero .hmeta .m2 em,html body.md3 .card.hero .hmeta .m2 em{font-s
 @media (max-width:430px){
  html body .card.hero .hmeta,html body.md3 .card.hero .hmeta{margin-top:14px}
 }
+button,.chip,.segb,.act,.hoact,.theme,.hstat,.m3sw,input[type=range]{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -1030,6 +1031,43 @@ setInterval(refreshVeh, 3000);
   ['pointerup','pointerleave','pointercancel'].forEach(ev => btn.addEventListener(ev, () => clearTimeout(pressTimer)));
 
   paint();
+})();
+// 触控热区扩展：外观不变，按钮四周增加隐形点击范围（与 VW HUB 热区思路一致）
+(function(){
+  const SEL = 'button,.chip,.segb,.act,.hoact,.theme,.hstat,.m3sw';
+  let down = null;
+  const interactive = el => el && el.closest && el.closest(SEL);
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    down = {x:e.clientX, y:e.clientY, t:Date.now(), el:e.target};
+  }, true);
+  document.addEventListener('pointerup', e => {
+    if (!down) return;
+    const d = down; down = null;
+    if (Date.now() - d.t > 900) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (dx*dx + dy*dy > 18*18) return;
+    if (interactive(d.el)) return;
+    const padX = 14, padTop = 14, padBottom = 22;
+    let best = null, bestD = 1e9;
+    document.querySelectorAll(SEL).forEach(el => {
+      if (el.disabled) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none') return;
+      if (e.clientX < r.left - padX || e.clientX > r.right + padX ||
+          e.clientY < r.top - padTop || e.clientY > r.bottom + padBottom) return;
+      const ex = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+      const ey = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+      const dist = Math.hypot(ex, ey);
+      if (dist < bestD) { bestD = dist; best = el; }
+    });
+    if (best) {
+      e.preventDefault();
+      best.click();
+    }
+  }, true);
 })();
 </script>
 </body>
