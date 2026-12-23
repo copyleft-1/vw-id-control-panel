@@ -32,7 +32,6 @@ var icon192 []byte
 const (
 	cmBase      = "http://[fd53:7cb8:383:3::106]:29738/ChargingManagementCore"
 	cmExtBase   = "http://[fd53:7cb8:383:3::106]:29739/ChargingManagementExtended"
-	energyBase  = "http://[fd53:7cb8:383:3::73]:49531/energystorage"
 	tempURL     = "http://[fd53:7cb8:383:3::73]:29723/Temperature/temperatures/"
 	vehStateURL = "http://[fd53:7cb8:383:3::73]:49525/vehicledynamics/vehicleStates/"
 )
@@ -424,19 +423,12 @@ type liveState struct {
 		Ts      int64    `json:"ts"`
 	} `json:"charge"`
 	Gps struct {
-		Ok       bool    `json:"ok"`
-		Heading  int     `json:"heading"`
-		Altitude float64 `json:"altitude"`
-		Lat      float64 `json:"lat"`
-		Lon      float64 `json:"lon"`
-		Sats     int     `json:"sats"`
-		Ts       int64   `json:"ts"`
+		Ok      bool  `json:"ok"`
+		Heading int   `json:"heading"`
+		Ts      int64 `json:"ts"`
 	} `json:"gps"`
 	Extra struct {
 		OutsideTemp  *float64 `json:"outside_temp"`
-		LvVolt       *float64 `json:"lv_volt"`
-		LvSoc        *float64 `json:"lv_soc"`
-		HvVolt       *float64 `json:"hv_volt"`
 		Ignition     string   `json:"ignition"`
 		KeyContact   string   `json:"key_contact"`
 		ParkBrake    string   `json:"park_brake"`
@@ -726,93 +718,14 @@ func collectTemp(ms int64) {
 	liveMu.Unlock()
 }
 
-// 动力电池 / 12V 电瓶：energystorage；电压为 0 时车机并未真正上报，按不可用处理
-type batteryObj struct {
-	Type    string `json:"type"`
-	Voltage struct {
-		ID string `json:"id"`
-	} `json:"voltage"`
-	StateOfCharge struct {
-		ID string `json:"id"`
-	} `json:"stateOfCharge"`
-}
-type batteryResp struct {
-	Data []batteryObj `json:"data"`
-}
-type energyVIResp struct {
-	Data []struct {
-		ID                string   `json:"id"`
-		Name              string   `json:"name"`
-		CurrentValue      *float64 `json:"currentValue"`
-		RestrictionReason string   `json:"restrictionReason"`
-	} `json:"data"`
-}
-
-func collectBatteries(ms int64) {
-	var b batteryResp
-	var vi energyVIResp
-	if err := collectJSON(energyBase+"/batteries/", &b); err != nil {
-		liveMu.Lock()
-		live.Extra.LvVolt, live.Extra.LvSoc, live.Extra.HvVolt = nil, nil, nil
-		liveMu.Unlock()
-		return
-	}
-	if err := collectJSON(energyBase+"/valueIndications/", &vi); err != nil {
-		liveMu.Lock()
-		live.Extra.LvVolt, live.Extra.LvSoc, live.Extra.HvVolt = nil, nil, nil
-		liveMu.Unlock()
-		return
-	}
-	vals := map[string]float64{}
-	for _, it := range vi.Data {
-		if it.CurrentValue != nil && it.RestrictionReason == "" {
-			vals[it.ID] = *it.CurrentValue
-		}
-	}
-	var lvVolt, lvSoc, hvVolt *float64
-	for _, bat := range b.Data {
-		switch bat.Type {
-		case "lowVoltage":
-			if v, ok := vals[bat.Voltage.ID]; ok && v > 1 {
-				lvVolt = &v
-			}
-			if v, ok := vals[bat.StateOfCharge.ID]; ok && v > 0 {
-				lvSoc = &v
-			}
-		case "highVoltage":
-			if v, ok := vals[bat.Voltage.ID]; ok && v > 50 {
-				hvVolt = &v
-			}
-		}
-	}
-	liveMu.Lock()
-	live.Extra.LvVolt, live.Extra.LvSoc, live.Extra.HvVolt = lvVolt, lvSoc, hvVolt
-	liveMu.Unlock()
-}
-
 type gnssSimpleResp struct {
 	Data []struct {
-		Direction    string `json:"direction"`
-		Speed        string `json:"speed"`
-		Latitude     string `json:"latitude"`
-		Longitude    string `json:"longitude"`
-		Altitude     string `json:"altitude"`
-		SatelliteCnt int    `json:"satellite_cnt"`
-		Satellites   []struct {
-			Snr json.RawMessage `json:"snr"`
-		} `json:"satellites"`
-		Status bool `json:"status"`
+		Direction string `json:"direction"`
+		Status    bool   `json:"status"`
 	} `json:"data"`
 }
 
-func gnssSnrValue(raw json.RawMessage) float64 {
-	s := strings.TrimSpace(string(raw))
-	s = strings.Trim(s, "\"")
-	v, _ := strconv.ParseFloat(s, 64)
-	return v
-}
-
-// 定位：航向 / 海拔 / 经纬度 / 卫星数
+// 定位：只保留航向
 func collectGnss(ms int64) {
 	var g gnssSimpleResp
 	if err := collectJSON(gnssBase+"/simple/", &g); err != nil || len(g.Data) == 0 {
@@ -822,29 +735,13 @@ func collectGnss(ms int64) {
 		return
 	}
 	d := g.Data[0]
-	dir, _ := strconv.ParseFloat(d.Direction, 64)
-	lat, _ := strconv.ParseFloat(d.Latitude, 64)
-	lon, _ := strconv.ParseFloat(d.Longitude, 64)
-	alt, _ := strconv.ParseFloat(d.Altitude, 64)
+	dir, dirErr := strconv.ParseFloat(d.Direction, 64)
 	for dir < 0 {
 		dir += 360
 	}
-	// 上游 satellite_cnt 常驻 24 不更新，按 satellites 明细中有信号(snr>0)的数量统计
-	sats := d.SatelliteCnt
-	if len(d.Satellites) > 0 {
-		valid := 0
-		for _, sat := range d.Satellites {
-			if gnssSnrValue(sat.Snr) > 0 {
-				valid++
-			}
-		}
-		sats = valid
-	}
 	liveMu.Lock()
-	live.Gps.Ok = d.Status || lat != 0 || lon != 0
+	live.Gps.Ok = d.Status || dirErr == nil
 	live.Gps.Heading = int(dir+0.5) % 360
-	live.Gps.Lat, live.Gps.Lon, live.Gps.Altitude = lat, lon, alt
-	live.Gps.Sats = sats
 	live.Gps.Ts = ms
 	liveMu.Unlock()
 }
@@ -951,11 +848,10 @@ func collectorLoop() {
 			run(collectPwr)
 			run(collectVehStates)
 		}
-		if tick%5 == 0 { // 续航/总里程/温度/电瓶 5 秒一次，变化很慢
+		if tick%5 == 0 { // 续航/总里程/温度 5 秒一次，变化很慢
 			run(collectRange)
 			run(collectOdo)
 			run(collectTemp)
-			run(collectBatteries)
 		}
 
 		// 最多等 900ms 就把已拿到的数据写进缓存，慢的项留给下一轮
@@ -1043,9 +939,6 @@ func vehicleHandler(w http.ResponseWriter, r *http.Request) {
 		"range_ok":      rangeOk,
 		"pwr_ok":        pwrOk,
 		"outside_temp":  nil,
-		"lv_volt":       nil,
-		"lv_soc":        nil,
-		"hv_volt":       nil,
 		"ignition":      nil,
 		"key_contact":   nil,
 		"park_brake":    nil,
@@ -1054,13 +947,6 @@ func vehicleHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if gpsOk {
 		out["heading"] = s.Gps.Heading
-		out["gps"] = map[string]interface{}{
-			"heading":  s.Gps.Heading,
-			"altitude": s.Gps.Altitude,
-			"lat":      s.Gps.Lat,
-			"lon":      s.Gps.Lon,
-			"sats":     s.Gps.Sats,
-		}
 	}
 	if rangeOk {
 		out["range"] = s.Range.Km
@@ -1080,15 +966,6 @@ func vehicleHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.Extra.OutsideTemp != nil {
 		out["outside_temp"] = *s.Extra.OutsideTemp
-	}
-	if s.Extra.LvVolt != nil {
-		out["lv_volt"] = *s.Extra.LvVolt
-	}
-	if s.Extra.LvSoc != nil {
-		out["lv_soc"] = *s.Extra.LvSoc
-	}
-	if s.Extra.HvVolt != nil {
-		out["hv_volt"] = *s.Extra.HvVolt
 	}
 	if s.Extra.Ok {
 		out["ignition"] = s.Extra.Ignition

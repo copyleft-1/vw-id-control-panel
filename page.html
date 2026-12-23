@@ -638,7 +638,6 @@ window.fetch = function(url, opts){
     <div class="vtile"><span class="cap">总里程（出厂后）</span><b class="val" id="vOdo">—</b></div>
     <div class="vtile"><span class="cap">行驶方向</span><div class="vdir"><span class="word" id="vDir">—</span><svg class="vcompass" id="vDirIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.25" opacity=".28"/><path d="M12 2.7 15.5 12 12 10.4 8.5 12Z" fill="currentColor"/><path d="M12 21.3 15.5 12 12 13.6 8.5 12Z" fill="currentColor" opacity=".32"/></svg></div></div>
     <div class="vtile"><span class="cap">车辆电源</span><b class="val" id="vPwr">—</b><span class="sub" id="vLv"></span></div>
-    <div class="vtile"><span class="cap">GPS</span><div class="vgps"><div class="vgps-main"><b class="val" id="vAlt">—</b><span class="sub" id="vSats"></span></div><div class="vcoord"><b class="val" id="vLat">—</b><b class="val" id="vLon"></b></div></div></div>
   </div>
 </div>
 
@@ -854,26 +853,7 @@ async function refreshVeh(){
     const pwr = document.getElementById('vPwr');
     const lv = document.getElementById('vLv');
     if (pwr) pwr.textContent = j.power || '—';
-    const lvVolt = (j.lv_volt !== null && j.lv_volt !== undefined && j.lv_volt > 1) ? j.lv_volt.toFixed(1) + 'V · ' : '';
-    if (lv) lv.textContent = (j.batt || j.lv_volt) ? ('12V 电瓶 ' + lvVolt + (j.batt || '正常')) : '';
-    const g = j.gps || {};
-    if (g.altitude === null || g.altitude === undefined) {
-      const alt = document.getElementById('vAlt'); if (alt) alt.innerHTML = '—';
-    } else {
-      const alt = document.getElementById('vAlt'); if (alt) alt.innerHTML = '<span class="pre">海拔</span> ' + Math.round(g.altitude) + '<em>m</em>';
-    }
-    const sats = document.getElementById('vSats');
-    if (sats) sats.textContent = (g.sats === null || g.sats === undefined) ? '' : ('卫星 ' + g.sats + ' 颗');
-    const lat = document.getElementById('vLat');
-    const lon = document.getElementById('vLon');
-    if (lat && lon) {
-      if (g.lat === null || g.lat === undefined || g.lon === null || g.lon === undefined) {
-        lat.textContent = '—'; lon.textContent = '';
-      } else {
-        lat.textContent = fmtCoord(g.lat, true);
-        lon.textContent = fmtCoord(g.lon, false);
-      }
-    }
+    if (lv) lv.textContent = j.batt ? ('12V 电瓶 ' + j.batt) : '';
   } catch(e) {}
 }
 const CHIPVALS = [0,40,50,60,70,80,90,100,110,120];
