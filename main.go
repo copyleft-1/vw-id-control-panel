@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	_ "embed"
 	"encoding/json"
 	"fmt"
@@ -21,12 +20,6 @@ import (
 // 构建版本：编译时用 -ldflags "-X main.buildVersion=2026.12.14" 注入
 var buildVersion = "dev"
 
-//go:embed car.png
-var carPNG []byte
-
-//go:embed car-photo.jpg
-var carPhotoJPG []byte
-
 //go:embed car-photo-wide-s.jpg
 var carPhotoWide []byte
 
@@ -35,15 +28,6 @@ var pageHTML []byte
 
 //go:embed icon-192.png
 var icon192 []byte
-
-//go:embed certs/srv.crt
-var srvCRT []byte
-
-//go:embed certs/srv.key
-var srvKEY []byte
-
-//go:embed certs/ca.crt
-var caCRT []byte
 
 const (
 	cmBase      = "http://[fd53:7cb8:383:3::106]:29738/ChargingManagementCore"
@@ -817,7 +801,7 @@ type gnssSimpleResp struct {
 		Satellites   []struct {
 			Snr json.RawMessage `json:"snr"`
 		} `json:"satellites"`
-		Status       bool   `json:"status"`
+		Status bool `json:"status"`
 	} `json:"data"`
 }
 
@@ -1229,16 +1213,6 @@ func main() {
 		w.Header().Set("Pragma", "no-cache")
 		w.Write(pageHTML)
 	})
-	mux.HandleFunc("/car.png", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Cache-Control", "public, max-age=604800")
-		w.Write(carPNG)
-	})
-	mux.HandleFunc("/car-photo.jpg", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "image/jpeg")
-		w.Header().Set("Cache-Control", "public, max-age=604800")
-		w.Write(carPhotoJPG)
-	})
 	mux.HandleFunc("/car-photo-wide-s.jpg", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/jpeg")
 		w.Header().Set("Cache-Control", "public, max-age=604800")
@@ -1248,12 +1222,6 @@ func main() {
 		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Cache-Control", "public, max-age=604800")
 		w.Write(icon192)
-	})
-	// 手机一次性安装用的根证书（安卓：设置→安全→加密与凭据→安装证书→CA证书）
-	mux.HandleFunc("/ca.crt", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/x-x509-ca-cert")
-		w.Header().Set("Content-Disposition", `attachment; filename="VWHUB-CA.crt"`)
-		w.Write(caCRT)
 	})
 	mux.HandleFunc("/api/state", stateHandler)
 	mux.HandleFunc("/api/toggle", toggleHandler)
@@ -1268,23 +1236,6 @@ func main() {
 		fmt.Fprintf(w, "{\"version\":%q}", buildVersion)
 	})
 	fmt.Println("control-panel listening on :8080")
-	// HTTPS 通道 8443：安卓 Chrome 只在安全上下文里才允许"安装应用"和 Service Worker
-	go func() {
-		pair, err := tls.X509KeyPair(srvCRT, srvKEY)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "tls keypair: %v\n", err)
-			return
-		}
-		srv := &http.Server{
-			Addr:      ":8443",
-			Handler:   mux,
-			TLSConfig: &tls.Config{Certificates: []tls.Certificate{pair}, MinVersion: tls.VersionTLS12},
-		}
-		fmt.Println("control-panel listening on :8443 (https)")
-		if err := srv.ListenAndServeTLS("", ""); err != nil {
-			fmt.Fprintf(os.Stderr, "https: %v\n", err)
-		}
-	}()
 	go collectorLoop()
 	// 安卓桥只在需要时开（APK 任务暂停中，默认不发无用请求）：VWHUB_BRIDGE=1 启动
 	if os.Getenv("VWHUB_BRIDGE") == "1" {

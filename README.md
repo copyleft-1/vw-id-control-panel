@@ -28,21 +28,14 @@ $env:GOOS = 'linux'; $env:GOARCH = 'arm64'; $env:CGO_ENABLED = '0'
 go build -trimpath -ldflags '-s -w' -o control-panel-linux-arm64 .
 ```
 
-`main.go` 通过 `//go:embed` 内嵌 `page.html` 和静态资源；修改页面后需要重新编译二进制。仓库内 `certs/` 只有占位文件，不包含任何私钥；启用 HTTPS 前请生成自己的证书并替换（否则仅 HTTP 8080 可用）：
-
-```sh
-openssl req -x509 -newkey rsa:2048 -nodes -keyout certs/srv.key -out certs/srv.crt -days 3650 -subj "/CN=vwhub"
-cp certs/srv.crt certs/ca.crt
-```
-
-（证书只用于局域网 HTTPS 访问；请勿在公开仓库提交真实私钥。）
+`main.go` 通过 `//go:embed` 内嵌 `page.html` 和静态资源；修改页面后需要重新编译二进制。
 
 ## 部署到车机（自行操作）
 
 1. 把 `functions.example.json` 复制并改为车机上的 `functions.json`，按实际脚本路径修改 `check/on/off` 命令。
 2. 将编译好的二进制和 `functions.json` 上传到车机的 `/data/control-panel/`，确保可执行。
-3. 参考 `run.sh` 放行车机热点网段访问 8080/8443 端口，并通过 `vwhub` 插件或服务守护启动。
-4. 重启对应服务；浏览器访问车机热点网关地址的 `:8080`（HTTPS 为 `:8443`）。
+3. 参考 `run.sh` 放行车机热点网段访问 8080 端口，并通过 `vwhub` 插件或服务守护启动。
+4. 重启对应服务；浏览器访问车机热点网关地址的 `:8080`。
 5. 可选环境变量 `ANDROID_BRIDGE` 用于状态推送桥地址；不设置时默认指向本机占位地址。
 
 > 车机系统路径、服务名、接口和固件版本因车型/版本而异。请先备份原文件，确认接口后再操作；不要直接照搬到不匹配的车型。

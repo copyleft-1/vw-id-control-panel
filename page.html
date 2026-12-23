@@ -100,7 +100,6 @@ body.md3 .ph i{opacity:.98}
 body.dark .ph::after{background:linear-gradient(90deg,rgba(18,24,30,.72) 0%,rgba(18,24,30,.4) 24%,rgba(18,24,30,.04) 50%,rgba(18,24,30,0) 100%),
              linear-gradient(0deg,rgba(18,24,30,.8) 0%,rgba(18,24,30,.4) 6%,rgba(18,24,30,.12) 14%,rgba(18,24,30,.02) 22%,rgba(18,24,30,0) 32%)}
 body.dark .ph i{opacity:.85}
-.carimg{display:none;position:absolute;right:3%;top:9%;width:46%;max-width:180px;opacity:var(--carop);pointer-events:none;z-index:2}
 .hlabel{position:relative;font-size:11.5px;color:var(--ink2);margin-top:14px;font-weight:500;z-index:3}
 .hnum{position:relative;font-size:40px;font-weight:700;line-height:1.05;margin:12px 0 0;font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-1px;z-index:3}
 .hnum em{font-size:15px;font-weight:500;color:var(--ink3);font-style:normal;margin-left:5px;letter-spacing:0}
@@ -334,7 +333,6 @@ body.md3 .theme{background:var(--sec);border-color:transparent;color:var(--onsec
 body.md3 .card.hero{min-height:0;padding:16px 16px 11px}
 body.md3 .ph{display:block;opacity:.82}
 body.md3.dark .ph{opacity:.55}
-body.md3 .carimg{display:none}
 body.md3 .chead{font-size:13.5px;letter-spacing:.2px;font-weight:600;color:var(--ink2)}
 body.md3 .chead::before{display:none}
 body.md3 .chead .tag{background:var(--sec);color:var(--onsec);border-radius:8px;font-size:12px;font-weight:600;padding:4px 10px}
@@ -629,7 +627,6 @@ window.fetch = function(url, opts){
 <div class="card hero">
   <div class="ph"><b></b><i></i></div>
   <div class="chead" style="position:relative;z-index:3">车辆状态</div>
-  <img class="carimg" src="/car.png?v=6" alt="">
 <div class="hrow"><b class="bolt" id="batBolt"><svg viewBox="0 0 12 18" width="13" height="19" aria-hidden="true"><path d="M7.4 0 0 10.4h4.3L3.3 18 11 7.3H6.5L7.4 0Z" fill="currentColor"/></svg></b><span class="hpct" id="batPct">--</span><div class="hrange"><span>剩余续航</span><b id="vRange">—</b></div></div>
 <div class="henergy"><div class="ebar" id="batBox"><i id="batFill"></i><b class="eglow" id="batGlow"></b></div></div>
   <div class="hmeta" id="chgMeta">—</div>
