@@ -46,9 +46,8 @@ body{
   font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
   padding:0 16px calc(40px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto;min-height:100vh;
 }
-.top{display:flex;align-items:flex-end;justify-content:space-between;padding:28px 2px 2px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:28px 2px 2px}
 .bt{font-size:23px;font-weight:700;letter-spacing:2.6px;color:var(--ink);line-height:1}
-.bsub{font-size:11.5px;color:var(--ink2);letter-spacing:.5px;margin-top:7px;font-weight:500}
 .tright{display:flex;align-items:center;gap:8px}
 .ver{font-size:10.5px;color:var(--ink2);background:rgba(255,255,255,.12);border:1px solid var(--cardbd);padding:4px 9px;border-radius:999px;letter-spacing:.4px;white-space:nowrap}
 .theme{background:rgba(255,255,255,.14);border:1px solid var(--cardbd);color:var(--ink);font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;display:flex;align-items:center;gap:5px;cursor:pointer}
@@ -103,7 +102,7 @@ body.dark .ph i{opacity:.85}
 .hlabel{position:relative;font-size:11.5px;color:var(--ink2);margin-top:14px;font-weight:500;z-index:3}
 .hnum{position:relative;font-size:40px;font-weight:700;line-height:1.05;margin:12px 0 0;font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-1px;z-index:3}
 .hnum em{font-size:15px;font-weight:500;color:var(--ink3);font-style:normal;margin-left:5px;letter-spacing:0}
-.hmeta{position:relative;display:inline-flex;flex-direction:column;gap:2px;font-size:11px;color:var(--ink2);margin-top:16px;max-width:62%;line-height:1.25;z-index:3;background:var(--chip1);border:1px solid var(--chip2);border-radius:14px;padding:6px 13px;overflow:hidden}
+.hmeta{position:relative;display:inline-flex;flex-direction:column;gap:8px;font-size:11px;color:var(--ink2);margin-top:16px;max-width:62%;line-height:1.25;z-index:3;background:var(--chip1);border:1px solid var(--chip2);border-radius:14px;padding:6px 13px;overflow:hidden}
 .hmeta .m1{font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hmeta .m2{font-size:30px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.3px;white-space:nowrap}
 .bar{position:relative;height:6px;background:var(--track);border-radius:4px;margin-top:13px;z-index:3;max-width:52%}
@@ -176,9 +175,6 @@ body.dark .hoact{border-color:rgba(255,255,255,.28);color:#7adcf0}
 .vtile .val{font-size:20px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.2px;line-height:1.22;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vtile .val em{font-size:11px;font-style:normal;font-weight:500;color:var(--ink3);margin-left:2px}
 .vtile .sub{font-size:11px;color:var(--ink3);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:14px}
-.vdir{display:flex;align-items:center;gap:6px;min-width:0}
-.vdir .word{font-size:19px;font-weight:700;color:var(--ink);line-height:1.25;white-space:nowrap}
-.vcompass{width:23px;height:23px;flex:0 0 auto;color:var(--accentd);transition:transform .35s ease}
 .vcoord{display:flex;flex-direction:column;gap:1px;min-width:0}
 .vcoord .val{font-size:12.5px;line-height:1.3;letter-spacing:0}
 .vgps-main .val .pre{font-size:11px;font-weight:600;color:var(--ink3);margin-right:1px;letter-spacing:0}
@@ -186,10 +182,9 @@ body.dark .hoact{border-color:rgba(255,255,255,.28);color:#7adcf0}
 .vgps-main{display:flex;flex-direction:column;gap:2px;min-width:0}
 .vgps .sub{min-height:0}
 .vgps .vcoord{flex:0 0 auto;align-items:flex-end;text-align:right}
-.hrange{margin-left:8px;padding-left:12px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px;flex:0 0 auto}
-.hrange span{font-size:10.5px;font-weight:600;color:var(--ink3);line-height:1.1;white-space:nowrap}
-.hrange b{font-size:20px;font-weight:700;color:var(--ink);line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.3px;white-space:nowrap}
-.hrange b em{font-size:10.5px;font-style:normal;font-weight:500;color:var(--ink3);margin-left:2px;letter-spacing:0}
+.hrange{display:flex;flex-direction:column;gap:2px;flex:0 0 auto}
+.hrange b{font-size:34px;font-weight:700;color:var(--ink);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1.4px;white-space:nowrap}
+.hrange b em{font-size:15px;font-style:normal;font-weight:600;color:var(--ink3);margin-left:3px;letter-spacing:0}
 /* 航向带（刻度制） */
 .htape{position:absolute;right:62px;top:8px;z-index:3;width:152px;height:40px;pointer-events:none}
 .tview{position:absolute;left:0;right:0;top:0;height:31px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 20%,#000 80%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 20%,#000 80%,transparent 100%)}
@@ -215,6 +210,9 @@ body.dark:not(.md3) .tdeg{color:#8fe9fb;text-shadow:0 1px 3px rgba(6,12,20,.7)}
 body.dark:not(.md3) .tcaret{border-bottom-color:#8fe9fb;opacity:1}
 /* 暗夜玻璃：百分比符号与单位也提亮，避免浅灰压在照片上看不清 */
 body.dark:not(.md3) .hpct em{color:#dbe6f0;text-shadow:0 1px 2px rgba(6,12,20,.45)}
+body:not(.md3) .card.hero .hpct,body:not(.md3) .card.hero .hrange b{text-shadow:0 1px 2px rgba(255,255,255,.85)}
+body.dark:not(.md3) .card.hero .hpct,body.dark:not(.md3) .card.hero .hrange b{color:#f8fcff;text-shadow:0 2px 7px rgba(0,0,0,.85),0 0 16px rgba(0,0,0,.45)}
+body.dark:not(.md3) .card.hero .hpct em,body.dark:not(.md3) .card.hero .hrange b em{color:#eaf3fb;text-shadow:0 1px 4px rgba(0,0,0,.85)}
 body.dark:not(.md3) .hstat b em{color:#cdd9e4;text-shadow:0 1px 2px rgba(6,12,20,.4)}
 body.dark:not(.md3) .hstat span{color:#c2cfda;text-shadow:0 1px 2px rgba(6,12,20,.4)}
 /* 玻璃主题：充电状态/功率去掉色块，直接浮在图上，用字重+柔和描边保证可读（MD3 保留原规范） */
@@ -249,7 +247,7 @@ body:not(.md3) .hmeta .m2 em,body.md3 .hmeta .m2 em{font-size:12px;font-weight:7
 body.md3 .hmeta .m2 em{font-size:14px}
 body:not(.md3) .hmeta .m2 em{color:#26323f;text-shadow:0 1px 2px rgba(255,255,255,.9)}
 body.dark:not(.md3) .hmeta .m2 em{color:#e8f1f8;text-shadow:0 1px 3px rgba(0,0,0,.8)}
-body:not(.md3) .hmeta .m2::after,body.md3 .hmeta .m2::after{content:"";position:absolute;left:1px;bottom:-4px;width:24px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--accent),rgba(18,182,210,0))}
+body:not(.md3) .hmeta .m2::after,body.md3 .hmeta .m2::after{display:none}
 /* 插件列表 */
 .plist{padding:2px 0 0}
 .row{display:flex;align-items:flex-start;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
@@ -338,7 +336,7 @@ body.md3 .chead::before{display:none}
 body.md3 .chead .tag{background:var(--sec);color:var(--onsec);border-radius:8px;font-size:12px;font-weight:600;padding:4px 10px}
 body.md3 .chead .tag{display:none}
 body.md3 .hlabel{font-size:11.5px;margin-top:8px}
-body.md3 .hmeta{margin-top:18px;gap:4px}
+body.md3 .hmeta{margin-top:18px;gap:8px}
 body.md3 .henergy{margin-top:7px}
 body.md3 .hnum{font-size:44px;font-weight:400;letter-spacing:-1.2px}
 body.md3 .hnum em{font-size:17px;font-weight:400}
@@ -384,7 +382,6 @@ body.md3 .m3sw.on i,body.md3.dark .m3sw.on i{background:var(--accenttx);left:24p
 /* 密度微调：整体字号收一档，减轻拥挤感 */
 .bthead .bt{font-size:21px}
 .bt{font-size:21px;letter-spacing:2.2px}
-.bsub{font-size:11px;margin-top:6px}
 .chead{font-size:11px;letter-spacing:1.1px}
 .hlabel{font-size:11px;margin-top:12px}
 .hnum{font-size:37px;letter-spacing:-.8px}
@@ -461,15 +458,13 @@ body.md3 #chips .chip{height:31px;font-size:12.5px}
  html body .vtile .val{font-size:18px}
  html body .vtile .val em{font-size:10px}
  html body .vtile .sub{font-size:10.5px}
- html body .vdir{gap:5px}
- html body .vdir .word{font-size:17px}
- html body .vcompass{width:20px;height:20px}
  html body .vcoord .val{font-size:11px}
  html body .vgps{gap:4px}
  html body .vgps-main .val{font-size:16px}
  html body .vgps-main .val .pre{font-size:10px}
- html body .hrange{margin-left:6px;padding-left:9px}
- html body .hrange b{font-size:18px}
+ html body .hsep{width:1px;height:24px;margin:0 7px;flex:0 0 auto}
+ html body .hrange b{font-size:28px;letter-spacing:-.9px}
+ html body .hrange b em{font-size:12px}
 }
 .henergy{position:relative;margin-top:9px;max-width:44%;z-index:3}
 .ebar{position:relative;height:5px;border-radius:99px;background:rgba(15,25,35,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
@@ -489,7 +484,8 @@ body.dark .ebar{background:rgba(255,255,255,.17)}
 .eglow::after{content:"";position:absolute;left:50%;top:50%;width:2.2px;height:2.2px;border-radius:50%;
   background:rgba(255,255,255,.92);transform:translate(-50%,-50%);box-shadow:0 0 5px 1px rgba(130,238,255,.5)}
 body.dark .eglow{background:radial-gradient(closest-side,rgba(255,255,255,.82),rgba(178,244,255,.44) 42%,rgba(80,218,246,0) 100%)}
-.hrow{display:flex;align-items:center;gap:9px;margin-top:9px;position:relative;z-index:3}
+.hrow{display:flex;align-items:center;gap:0;margin-top:9px;position:relative;z-index:3}
+.hsep{width:1px;height:28px;background:var(--line);margin:0 9px;flex:0 0 auto}
 .bolt{display:none;color:var(--accent);line-height:0;flex:0 0 auto}
 .bolt.on{display:inline-flex}
 .hpct{font-size:34px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-1.4px;line-height:1}
@@ -523,7 +519,7 @@ body.dark .dseg button{background:rgba(255,255,255,.08);color:#b6c3cf;border-col
 html body .card.hero,html body.md3 .card.hero{min-height:206px;padding:16px 16px 10px}
 html body .card.hero .chead,html body.md3 .card.hero .chead{font-size:11px;font-weight:700;letter-spacing:1.1px}
 html body .card.hero .hmeta,html body.md3 .card.hero .hmeta{margin-top:15px;max-width:64%}
-html body .card.hero .hmeta .m1,html body.md3 .card.hero .hmeta .m1{font-size:12.5px;line-height:1.15;letter-spacing:1.2px}
+html body .card.hero .hmeta .m1,html body.md3 .card.hero .hmeta .m1{font-size:15px;line-height:1.15;letter-spacing:.6px}
 html body .card.hero .hmeta .m2,html body.md3 .card.hero .hmeta .m2{font-size:30px;line-height:1.04;letter-spacing:-1.1px}
 html body .card.hero .hmeta .m2 em,html body.md3 .card.hero .hmeta .m2 em{font-size:12px}
 @media (max-width:520px){
@@ -610,7 +606,6 @@ window.fetch = function(url, opts){
 <div class="top">
   <div>
     <div class="bt">VW HUB</div>
-    <div class="bsub">ID.3 · 插件控制台</div>
   </div>
   <div class="tright">
     <div class="seg" id="styleSeg">
@@ -627,19 +622,11 @@ window.fetch = function(url, opts){
 <div class="card hero">
   <div class="ph"><b></b><i></i></div>
   <div class="chead" style="position:relative;z-index:3">车辆状态</div>
-<div class="hrow"><b class="bolt" id="batBolt"><svg viewBox="0 0 12 18" width="13" height="19" aria-hidden="true"><path d="M7.4 0 0 10.4h4.3L3.3 18 11 7.3H6.5L7.4 0Z" fill="currentColor"/></svg></b><span class="hpct" id="batPct">--</span><div class="hrange"><span>剩余续航</span><b id="vRange">—</b></div></div>
+<div class="hrow"><span class="hpct" id="batPct">--</span><div class="hsep"></div><div class="hrange"><b id="vRange">—</b></div></div>
 <div class="henergy"><div class="ebar" id="batBox"><i id="batFill"></i><b class="eglow" id="batGlow"></b></div></div>
   <div class="hmeta" id="chgMeta">—</div>
 </div>
 
-<div class="card">
-  <div class="chead">车况信息</div>
-  <div class="vgrid">
-    <div class="vtile"><span class="cap">总里程（出厂后）</span><b class="val" id="vOdo">—</b></div>
-    <div class="vtile"><span class="cap">行驶方向</span><div class="vdir"><span class="word" id="vDir">—</span><svg class="vcompass" id="vDirIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.25" opacity=".28"/><path d="M12 2.7 15.5 12 12 10.4 8.5 12Z" fill="currentColor"/><path d="M12 21.3 15.5 12 12 13.6 8.5 12Z" fill="currentColor" opacity=".32"/></svg></div></div>
-    <div class="vtile"><span class="cap">车辆电源</span><b class="val" id="vPwr">—</b><span class="sub" id="vLv"></span></div>
-  </div>
-</div>
 
 <div class="card">
   <div class="chead">极智灯光提醒</div>
@@ -787,13 +774,11 @@ async function refreshChg(){
     const charging = (j.state === 'charging') && pw !== null && pw > 0.1;
     // 电量常显在电池右侧，充电时电池内部显示闪电
     const pct = document.getElementById('batPct');
-    const bolt = document.getElementById('batBolt');
     if (pct) pct.innerHTML = (soc === null) ? '--' : socTxt + '<em>%</em>';
-    if (bolt) bolt.classList.toggle('on', charging);
     const stMap = {'charging':'充电中','chargingFinished':'已充满','notReadyForCharging':'未就绪','off':'充电已关闭'};
     const kind = (j.dc === 'connected') ? '直流快充' : ((j.ac === 'connected') ? '交流慢充' : '');
     let st;
-    if (charging) st = (kind ? kind + ' · ' : '') + '正在充电';
+    if (charging) st = '正在充电' + (kind ? ' · ' + kind : '');
     else if (j.state === 'chargingFinished') st = (kind ? kind + ' · ' : '') + '已充满';
     else if (j.plugged) st = (kind ? kind + ' · ' : '') + '已插枪 · 未充电';
     else st = '未插枪';
@@ -823,15 +808,6 @@ function fmtCoord(v, isLat){
   if (m >= 60) { m -= 60; d += 1; }
   return dir + d + '度' + m + '分' + s + '秒';
 }
-function headingWord(deg){
-  const dirs = ['北','北偏东','东北偏北','东北','东北偏东','东偏北',
-                '东','东偏南','东南偏东','东南','东南偏南','南偏东',
-                '南','南偏西','西南偏南','西南','西南偏西','西偏南',
-                '西','西偏北','西北偏西','西北','西北偏北','北偏西'];
-  let idx = Math.round(deg / 15) % 24;
-  if (idx < 0) idx += 24;
-  return dirs[idx];
-}
 async function refreshVeh(){
   try {
     const r = await fetch('/api/vehicle', {cache:'no-store'});
@@ -843,17 +819,8 @@ async function refreshVeh(){
     };
     set('vRange', j.range, 'km');
     set('vOdo', j.odo, 'km');
-    const dir = document.getElementById('vDir');
-    const icon = document.getElementById('vDirIcon');
-    if (dir) dir.textContent = (j.heading === null || j.heading === undefined) ? '—' : headingWord(j.heading);
-    if (icon) {
-      if (j.heading === null || j.heading === undefined) icon.style.opacity = '.25';
-      else { icon.style.opacity = '1'; icon.style.transform = 'rotate(' + Number(j.heading) + 'deg)'; }
-    }
-    const pwr = document.getElementById('vPwr');
-    const lv = document.getElementById('vLv');
-    if (pwr) pwr.textContent = j.power || '—';
-    if (lv) lv.textContent = j.batt ? ('12V 电瓶 ' + j.batt) : '';
+        const batt = document.getElementById('vBatt');
+    if (batt) batt.textContent = j.batt || '—';
   } catch(e) {}
 }
 const CHIPVALS = [0,40,50,60,70,80,90,100,110,120];
