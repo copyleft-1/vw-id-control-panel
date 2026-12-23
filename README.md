@@ -1,5 +1,11 @@
 # VW ID.3 车辆状态与插件管理 Web 控制台（control-panel）
 
+## 效果截图
+
+| 玻璃主题 | MD3 主题 |
+| --- | --- |
+| ![玻璃主题](docs/screenshots/panel-glass.png) | ![MD3 主题](docs/screenshots/panel-md3.png) |
+
 一个运行在车机本地的轻量 Web 控制台（Go 静态单文件二进制），提供车辆状态、极智灯光提醒和 VW HUB 插件开关。使用前请先阅读 [DISCLAIMER.md](DISCLAIMER.md)：**仅限个人学习与自有车辆实验，部署和风险由使用者自行承担**。
 
 > 本仓库是脱敏后的公开版本：不包含车辆热点名、个人局域网地址、真实证书私钥、日志或固件；`install-control-panel-native.sh` 内嵌公开构建的通用 Linux ARM64 二进制。部署前请按自己的车机环境修改配置。
