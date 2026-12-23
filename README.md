@@ -4,7 +4,7 @@
 
 | 玻璃主题 | MD3 主题 |
 | --- | --- |
-| ![玻璃主题](docs/screenshots/panel-glass.png) | ![MD3 主题](docs/screenshots/panel-md3.png) |
+| ![玻璃主题](docs/screenshots/panel-glass-20261224.png) | ![MD3 主题](docs/screenshots/panel-md3-20261224.png) |
 
 一个运行在车机本地的轻量 Web 控制台（Go 静态单文件二进制），提供车辆状态、极智灯光提醒和 VW HUB 插件开关。使用前请先阅读 [DISCLAIMER.md](DISCLAIMER.md)：**仅限个人学习与自有车辆实验，部署和风险由使用者自行承担**。
 
@@ -14,7 +14,7 @@
 
 ## 功能
 
-- 车辆状态：动力电池电量 / 充电状态与功率 / 剩余续航 / 整车电源 / 总里程 / 行驶方向 / 海拔 / 12V 电瓶
+- 车辆状态：动力电池电量 / 充电状态与功率 / 剩余续航
 - 极智灯光提醒：灯带亮度、超速提醒门槛
 - 白框修复扫描周期（仅当 `functions` 中 `borderfix` 功能启用时显示）
 - 功能插件列表与开关、全部暂停
