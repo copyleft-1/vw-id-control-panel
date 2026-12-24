@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -171,6 +172,8 @@ func notifyNativeApp(id string) {
 	port := "18081"
 	if id == "dvr" {
 		port = "18082"
+	} else if id == "natural-breeze" {
+		port = "18083"
 	}
 	conn, err := net.DialTimeout("tcp", "127.0.0.1:"+port, 300*time.Millisecond)
 	if err != nil {
@@ -186,10 +189,13 @@ func nativeAppsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	_, vwhubErr := os.Stat(nativeFlagPath("vwhub"))
 	_, dvrErr := os.Stat(nativeFlagPath("dvr"))
+	_, cpErr := os.Stat(nativeFlagPath("control-panel"))
+	_, nbErr := os.Stat("/data/natural-breeze/disabled.flag")
 	list := []nativeAppItem{
 		{"vwhub", "VW Hub", "车机原生应用 · 车辆、灯带、插件管理", os.IsNotExist(vwhubErr), false},
 		{"dvr", "行车记录仪", "车机原生应用 · 实时画面 / 回放 / 设置", os.IsNotExist(dvrErr), false},
-		{"control-panel", "管理面板", "当前网页控制台 · 始终保留入口，避免无法恢复", true, true},
+		{"control-panel", "控制台", "管理面板入口 · 控制 VW Hub 插件页中的管理面板卡片", os.IsNotExist(cpErr), false},
+		{"natural-breeze", "自然风", "智能空调页自然风按钮", os.IsNotExist(nbErr), false},
 	}
 	json.NewEncoder(w).Encode(list)
 }
@@ -198,27 +204,31 @@ func nativeToggleHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	id := r.URL.Query().Get("id")
 	action := r.URL.Query().Get("action")
-	if id == "control-panel" {
-		json.NewEncoder(w).Encode(map[string]interface{}{"ok": false, "err": "管理面板是当前网页入口，不能隐藏"})
+	if action != "hide" && action != "show" {
+		http.Error(w, "unknown action", http.StatusBadRequest)
 		return
 	}
-	if id != "vwhub" && id != "dvr" {
+	flag := ""
+	switch id {
+	case "vwhub", "dvr", "control-panel":
+		flag = nativeFlagPath(id)
+	case "natural-breeze":
+		flag = "/data/natural-breeze/disabled.flag"
+	default:
 		http.Error(w, "unknown native app", http.StatusBadRequest)
 		return
 	}
-	flag := nativeFlagPath(id)
 	var err error
-	switch action {
-	case "hide":
-		err = os.WriteFile(flag, []byte("hidden\n"), 0644)
-	case "show":
+	if action == "hide" {
+		err = os.MkdirAll(filepath.Dir(flag), 0755)
+		if err == nil {
+			err = os.WriteFile(flag, []byte("hidden\n"), 0644)
+		}
+	} else {
 		err = os.Remove(flag)
 		if os.IsNotExist(err) {
 			err = nil
 		}
-	default:
-		http.Error(w, "unknown action", http.StatusBadRequest)
-		return
 	}
 	resp := map[string]interface{}{"ok": err == nil}
 	if err == nil {
