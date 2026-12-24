@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -162,7 +163,22 @@ type nativeAppItem struct {
 }
 
 func nativeFlagPath(id string) string {
-	return nativeFlagDir + "/hide-" + id + ".flag"
+	return nativeFlagDir + "/native-" + id + ".hidden"
+}
+
+// 通知常驻 agent 立即应用显隐变化：事件驱动，不依赖轮询。
+func notifyNativeApp(id string) {
+	port := "18081"
+	if id == "dvr" {
+		port = "18082"
+	}
+	conn, err := net.DialTimeout("tcp", "127.0.0.1:"+port, 300*time.Millisecond)
+	if err != nil {
+		return
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(300 * time.Millisecond))
+	_, _ = conn.Write([]byte("refresh\n"))
 }
 
 func nativeAppsHandler(w http.ResponseWriter, r *http.Request) {
@@ -205,7 +221,9 @@ func nativeToggleHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp := map[string]interface{}{"ok": err == nil}
-	if err != nil {
+	if err == nil {
+		notifyNativeApp(id)
+	} else {
 		resp["err"] = err.Error()
 	}
 	json.NewEncoder(w).Encode(resp)
