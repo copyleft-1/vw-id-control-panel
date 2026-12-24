@@ -643,6 +643,12 @@ window.fetch = function(url, opts){
 
 
 <div class="card">
+  <div class="chead">车机原生应用</div>
+  <div class="hint" style="margin-top:8px;margin-bottom:12px">控制应用网格中是否显示原生应用入口；隐藏 VW Hub 后仍可在这里恢复，不会丢失网页入口</div>
+  <div class="plist" id="nativeList"><div class="empty">加载中…</div></div>
+</div>
+
+<div class="card">
   <div class="chead">功能插件<button class="hoact" id="bulkBtn">全部暂停</button></div>
   <div class="hint" style="margin-top:8px;margin-bottom:12px">单个开关是长期设置：关闭会同时取消开机自启，下次上电也不会自动运行；右上角「全部暂停」只是临时停用，重启车机后会自动恢复</div>
   <div class="plist" id="list"><div class="empty">加载中…</div></div>
@@ -699,6 +705,38 @@ document.querySelectorAll('#modeSeg .segb').forEach(function(b){
   if (d === 'dark') document.body.classList.add('dark');
   applyTheme();
 })();
+let nLoading = false;
+async function refreshNative(){
+  if (nLoading) return; nLoading = true;
+  const el = document.getElementById('nativeList');
+  try {
+    const r = await fetch('/api/native-apps', {cache:'no-store'});
+    const list = await r.json();
+    el.innerHTML = list.map(it => {
+      const ctl = it.locked
+        ? '<span class="pill on">始终显示</span>'
+        : '<button class="m3sw'+(it.visible?' on':'')+'" data-nid="'+esc(it.id)+'" data-vis="'+(it.visible?'1':'0')+'" role="switch" aria-checked="'+(it.visible?'true':'false')+'" aria-label="'+esc(it.name)+'"><i></i></button>';
+      return '<div class="row"><div class="rleft"><div class="rname">'+esc(it.name)+
+        '<span class="pill '+(it.visible?'on':'')+'">'+(it.visible?'显示中':'已隐藏')+'</span></div>'+
+        '<div class="rnote">'+esc(it.note)+'</div></div>'+ctl+'</div>';
+    }).join('');
+    el.querySelectorAll('button[data-nid]').forEach(b => { b.onclick = () => doNativeToggle(b); });
+  } catch(e) {
+    el.innerHTML = '<div class="empty">读取失败（车机服务未响应）</div>';
+  } finally { nLoading = false; }
+}
+async function doNativeToggle(b){
+  const id = b.dataset.nid, vis = b.dataset.vis === '1';
+  b.disabled = true;
+  try {
+    const r = await fetch('/api/native-toggle?id='+encodeURIComponent(id)+'&action='+(vis?'hide':'show'), {method:'POST'});
+    const j = await r.json();
+    if (!j.ok) toast('操作失败：'+(j.err || '未知错误'));
+    else toast(vis ? '已隐藏，应用网格入口即将消失' : '已恢复显示');
+  } catch(e) { toast('请求失败'); }
+  b.disabled = false;
+  setTimeout(refreshNative, 700);
+}
 let loading = false, lastList = [];
 async function refresh(){
   if (loading) return; loading = true;
@@ -904,7 +942,8 @@ async function loadVer(){
   }
 }
 loadVer();
-loadMin(); loadB(); refresh(); refreshChg(); refreshVeh();
+loadMin(); loadB(); refreshNative(); refresh(); refreshChg(); refreshVeh();
+setInterval(refreshNative, 5000);
 setInterval(refresh, 5000);
 setInterval(refreshChg, 5000);
 setInterval(refreshVeh, 3000);

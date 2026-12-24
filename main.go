@@ -150,6 +150,67 @@ func toggleHandler(w http.ResponseWriter, r *http.Request) {
 
 var httpClient = &http.Client{Timeout: 3 * time.Second}
 
+// 车机原生应用的显隐由网页端统一控制：写/删 flag 文件，各原生 agent 轮询后更新 CIO 入口。
+const nativeFlagDir = "/data/control-panel"
+
+type nativeAppItem struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Note    string `json:"note"`
+	Visible bool   `json:"visible"`
+	Locked  bool   `json:"locked"`
+}
+
+func nativeFlagPath(id string) string {
+	return nativeFlagDir + "/hide-" + id + ".flag"
+}
+
+func nativeAppsHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, vwhubErr := os.Stat(nativeFlagPath("vwhub"))
+	_, dvrErr := os.Stat(nativeFlagPath("dvr"))
+	list := []nativeAppItem{
+		{"vwhub", "VW Hub", "车机原生应用 · 车辆、灯带、插件管理", os.IsNotExist(vwhubErr), false},
+		{"dvr", "行车记录仪", "车机原生应用 · 实时画面 / 回放 / 设置", os.IsNotExist(dvrErr), false},
+		{"control-panel", "管理面板", "当前网页控制台 · 始终保留入口，避免无法恢复", true, true},
+	}
+	json.NewEncoder(w).Encode(list)
+}
+
+func nativeToggleHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	id := r.URL.Query().Get("id")
+	action := r.URL.Query().Get("action")
+	if id == "control-panel" {
+		json.NewEncoder(w).Encode(map[string]interface{}{"ok": false, "err": "管理面板是当前网页入口，不能隐藏"})
+		return
+	}
+	if id != "vwhub" && id != "dvr" {
+		http.Error(w, "unknown native app", http.StatusBadRequest)
+		return
+	}
+	flag := nativeFlagPath(id)
+	var err error
+	switch action {
+	case "hide":
+		err = os.WriteFile(flag, []byte("hidden\n"), 0644)
+	case "show":
+		err = os.Remove(flag)
+		if os.IsNotExist(err) {
+			err = nil
+		}
+	default:
+		http.Error(w, "unknown action", http.StatusBadRequest)
+		return
+	}
+	resp := map[string]interface{}{"ok": err == nil}
+	if err != nil {
+		resp["err"] = err.Error()
+	}
+	json.NewEncoder(w).Encode(resp)
+}
+
 type viItem struct {
 	CurrentValue      *float64 `json:"currentValue"`
 	Type              string   `json:"type"`
@@ -1101,6 +1162,8 @@ func main() {
 		w.Write(icon192)
 	})
 	mux.HandleFunc("/api/state", stateHandler)
+	mux.HandleFunc("/api/native-apps", nativeAppsHandler)
+	mux.HandleFunc("/api/native-toggle", nativeToggleHandler)
 	mux.HandleFunc("/api/toggle", toggleHandler)
 	mux.HandleFunc("/api/charging", chargingHandler)
 	mux.HandleFunc("/api/minlimit", minLimitHandler)
