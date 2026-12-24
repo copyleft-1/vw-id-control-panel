@@ -189,12 +189,10 @@ func nativeAppsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	_, vwhubErr := os.Stat(nativeFlagPath("vwhub"))
 	_, dvrErr := os.Stat(nativeFlagPath("dvr"))
-	_, cpErr := os.Stat(nativeFlagPath("control-panel"))
 	_, nbErr := os.Stat("/data/natural-breeze/disabled.flag")
 	list := []nativeAppItem{
 		{"vwhub", "VW Hub", "车机原生应用 · 车辆、灯带、插件管理", os.IsNotExist(vwhubErr), false},
 		{"dvr", "行车记录仪", "车机原生应用 · 实时画面 / 回放 / 设置", os.IsNotExist(dvrErr), false},
-		{"control-panel", "控制台", "管理面板入口 · 控制 VW Hub 插件页中的管理面板卡片", os.IsNotExist(cpErr), false},
 		{"natural-breeze", "自然风", "智能空调页自然风按钮", os.IsNotExist(nbErr), false},
 	}
 	json.NewEncoder(w).Encode(list)
@@ -210,7 +208,7 @@ func nativeToggleHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	flag := ""
 	switch id {
-	case "vwhub", "dvr", "control-panel":
+	case "vwhub", "dvr":
 		flag = nativeFlagPath(id)
 	case "natural-breeze":
 		flag = "/data/natural-breeze/disabled.flag"
