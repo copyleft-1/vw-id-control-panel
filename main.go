@@ -7,11 +7,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -151,91 +149,6 @@ func toggleHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 var httpClient = &http.Client{Timeout: 3 * time.Second}
-
-// 车机原生应用的显隐由网页端统一控制：写/删 flag 文件，各原生 agent 轮询后更新 CIO 入口。
-const nativeFlagDir = "/data/control-panel"
-
-type nativeAppItem struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Note    string `json:"note"`
-	Visible bool   `json:"visible"`
-	Locked  bool   `json:"locked"`
-}
-
-func nativeFlagPath(id string) string {
-	return nativeFlagDir + "/native-" + id + ".hidden"
-}
-
-// 通知常驻 agent 立即应用显隐变化：事件驱动，不依赖轮询。
-func notifyNativeApp(id string) {
-	port := "18081"
-	if id == "dvr" {
-		port = "18082"
-	} else if id == "natural-breeze" {
-		port = "18083"
-	}
-	conn, err := net.DialTimeout("tcp", "127.0.0.1:"+port, 300*time.Millisecond)
-	if err != nil {
-		return
-	}
-	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(300 * time.Millisecond))
-	_, _ = conn.Write([]byte("refresh\n"))
-}
-
-func nativeAppsHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	_, vwhubErr := os.Stat(nativeFlagPath("vwhub"))
-	_, dvrErr := os.Stat(nativeFlagPath("dvr"))
-	_, nbErr := os.Stat("/data/natural-breeze/disabled.flag")
-	list := []nativeAppItem{
-		{"vwhub", "VW Hub", "车机原生应用 · 车辆、灯带、插件管理", os.IsNotExist(vwhubErr), false},
-		{"dvr", "行车记录仪", "车机原生应用 · 实时画面 / 回放 / 设置", os.IsNotExist(dvrErr), false},
-		{"natural-breeze", "自然风", "智能空调页自然风按钮", os.IsNotExist(nbErr), false},
-	}
-	json.NewEncoder(w).Encode(list)
-}
-
-func nativeToggleHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	id := r.URL.Query().Get("id")
-	action := r.URL.Query().Get("action")
-	if action != "hide" && action != "show" {
-		http.Error(w, "unknown action", http.StatusBadRequest)
-		return
-	}
-	flag := ""
-	switch id {
-	case "vwhub", "dvr":
-		flag = nativeFlagPath(id)
-	case "natural-breeze":
-		flag = "/data/natural-breeze/disabled.flag"
-	default:
-		http.Error(w, "unknown native app", http.StatusBadRequest)
-		return
-	}
-	var err error
-	if action == "hide" {
-		err = os.MkdirAll(filepath.Dir(flag), 0755)
-		if err == nil {
-			err = os.WriteFile(flag, []byte("hidden\n"), 0644)
-		}
-	} else {
-		err = os.Remove(flag)
-		if os.IsNotExist(err) {
-			err = nil
-		}
-	}
-	resp := map[string]interface{}{"ok": err == nil}
-	if err == nil {
-		notifyNativeApp(id)
-	} else {
-		resp["err"] = err.Error()
-	}
-	json.NewEncoder(w).Encode(resp)
-}
 
 type viItem struct {
 	CurrentValue      *float64 `json:"currentValue"`
@@ -1188,8 +1101,6 @@ func main() {
 		w.Write(icon192)
 	})
 	mux.HandleFunc("/api/state", stateHandler)
-	mux.HandleFunc("/api/native-apps", nativeAppsHandler)
-	mux.HandleFunc("/api/native-toggle", nativeToggleHandler)
 	mux.HandleFunc("/api/toggle", toggleHandler)
 	mux.HandleFunc("/api/charging", chargingHandler)
 	mux.HandleFunc("/api/minlimit", minLimitHandler)
