@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	_ "embed"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -20,14 +19,7 @@ import (
 // 构建版本：编译时用 -ldflags "-X main.buildVersion=2026.12.14" 注入
 var buildVersion = "dev"
 
-//go:embed car-photo-wide-s.jpg
-var carPhotoWide []byte
-
-//go:embed page.html
-var pageHTML []byte
-
-//go:embed icon-192.png
-var icon192 []byte
+const listenAddr = "127.0.0.1:18080"
 
 const (
 	cmBase      = "http://[fd53:7cb8:383:3::106]:29738/ChargingManagementCore"
@@ -1084,22 +1076,6 @@ func main() {
 		os.Exit(1)
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
-		w.Header().Set("Pragma", "no-cache")
-		w.Write(pageHTML)
-	})
-	mux.HandleFunc("/car-photo-wide-s.jpg", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "image/jpeg")
-		w.Header().Set("Cache-Control", "public, max-age=604800")
-		w.Write(carPhotoWide)
-	})
-	mux.HandleFunc("/icon-192.png", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Cache-Control", "public, max-age=604800")
-		w.Write(icon192)
-	})
 	mux.HandleFunc("/api/state", stateHandler)
 	mux.HandleFunc("/api/toggle", toggleHandler)
 	mux.HandleFunc("/api/charging", chargingHandler)
@@ -1112,13 +1088,13 @@ func main() {
 		w.Header().Set("Cache-Control", "no-store")
 		fmt.Fprintf(w, "{\"version\":%q}", buildVersion)
 	})
-	fmt.Println("control-panel listening on :8080")
+	fmt.Println("control-panel listening on " + listenAddr)
 	go collectorLoop()
 	// 安卓桥只在需要时开（APK 任务暂停中，默认不发无用请求）：VWHUB_BRIDGE=1 启动
 	if os.Getenv("VWHUB_BRIDGE") == "1" {
 		go bridgeLoop()
 	}
-	if err := http.ListenAndServe(":8080", mux); err != nil {
+	if err := http.ListenAndServe(listenAddr, mux); err != nil {
 		fmt.Fprintf(os.Stderr, "server: %v\n", err)
 		os.Exit(1)
 	}

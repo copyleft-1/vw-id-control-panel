@@ -9,5 +9,5 @@ chmod 755 control-panel
 setsid ./control-panel /data/control-panel/functions.json >/tmp/control-panel.log 2>&1 </dev/null &
 sleep 3
 ps -ef | grep -v grep | grep control-panel
-curl -s -m 3 http://127.0.0.1:8080/api/charging
+curl -s -m 3 http://127.0.0.1:18080/api/charging
 echo

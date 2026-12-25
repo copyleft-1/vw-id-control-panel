@@ -16,7 +16,7 @@ if ($LASTEXITCODE -ne 0) { throw "scp 失败（车机不在线或链路不稳）
 Write-Host "[2/4] 落位并重启服务 ..."
 ssh "${User}@${CarHost}" "chmod +x /data/control-panel/control-panel.new && mv /data/control-panel/control-panel.new /data/control-panel/control-panel && systemctl restart vwhub-control-panel.service"
 
-Write-Host "[3/4] 校验 HTTP 路由 ..."
-ssh "${User}@${CarHost}" "sleep 1; for u in / /icon-192.png; do printf 'http  %s -> ' \$u; curl -s -o /dev/null -w '%{http_code} %{size_download}B\n' -m3 http://127.0.0.1:8080\$u; done"
+Write-Host "[3/4] 校验后台接口 ..."
+ssh "${User}@${CarHost}" "sleep 1; printf 'api  /api/version -> '; curl -s -o /dev/null -w '%{http_code} %{size_download}B\n' -m3 http://127.0.0.1:18080/api/version"
 
-Write-Host "[4/4] 完成。浏览器访问 http://${CarHost}:8080"
+Write-Host "[4/4] 完成。后台接口仅监听车机本机 127.0.0.1:18080"

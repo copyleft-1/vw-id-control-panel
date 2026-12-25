@@ -1,40 +1,36 @@
-# VW ID.3 车辆状态与插件管理 Web 控制台（control-panel）
+# VW ID.3 车机后台数据服务（control-panel）
 
 > 使用前请先阅读 [DISCLAIMER.md](DISCLAIMER.md)。本项目仅用于个人学习与自有车辆实验，部署、备份和风险由使用者自行承担。
 
-## 界面截图
-
-| 玻璃主题 | MD3 主题 |
-| --- | --- |
-| ![玻璃主题](docs/screenshots/panel-glass-20261224.png) | ![MD3 主题](docs/screenshots/panel-md3-20261224.png) |
-
 ## 项目定位
 
-`control-panel` 是运行在车机本地的轻量数据服务与 Web 管理面板，使用 Go 编译为单文件二进制，默认监听：
+`control-panel` 是运行在车机本地的轻量后台服务，使用 Go 编译为单文件二进制，**仅监听本机回环地址**：
 
 ```
-127.0.0.1:8080
+127.0.0.1:18080
 ```
+
+它不提供网页界面，也不对车机热点或局域网开放端口。唯一调用方是车机上的 **VW HUB 原生页面**（配套仓库：[vw-id-vwhub](https://github.com/copyleft-1/vw-id-vwhub)）。
 
 主要作用：
 
-- 向浏览器提供管理面板，查看车辆状态、调整极智灯光参数、启用/暂停功能插件。
-- 为 **VW HUB 原生车机页面**提供车辆数据、灯光参数和插件开关接口（配套仓库：[vw-id-vwhub](https://github.com/copyleft-1/vw-id-vwhub)）。
-- 后台定时采集并缓存车机本地状态接口的数据，避免每个页面单独查询。
+- 后台定时采集并缓存车机本地状态接口的数据，通过本机 HTTP API 提供给 VW HUB 原生页面。
+- 提供极智灯光参数读取/设置接口。
+- 读取 `functions.json`，提供功能插件状态查询和开关/暂停命令执行。
 
-> VW HUB 和行车记录仪是独立原生应用，入口常驻。`control-panel` 不负责管理它们的显示/隐藏或启用/禁用。
+> VW HUB 和行车记录仪是独立原生应用，入口常驻，`control-panel` 不管理它们的显示/隐藏或启用/禁用。
 
 > 本仓库是脱敏后的公开版本：不包含车辆热点名、个人局域网地址、真实证书私钥、日志或固件；`install-control-panel-native.sh` 内嵌公开构建的通用 Linux ARM64 二进制。部署前请按自己的车机环境修改配置。
 
 ## 功能
 
-- **车辆状态**：动力电池电量、充电状态与功率、剩余续航；接口同时提供本次充电电量、预计充满时间、总里程、行驶方向等数据。
-- **极智灯光提醒**：灯带亮度、超速提醒门槛设置。
-- **功能插件**：根据 `functions.json` 显示插件列表与启用状态，支持单个开启/关闭、临时暂停，以及「全部暂停 / 全部启用」。
-- **双主题界面**：MD3 / 玻璃两套视觉主题，支持浅色 / 深色切换。
-- **演示模式**：浏览器打开 `/?demo=1` 时显示本地演示数据与调试入口，车机正常访问时不显示。
+- **车辆数据**：动力电池电量、充电状态与功率、本次充电电量、预计剩余时间、剩余续航、总里程、行驶方向等。
+- **极智灯光**：灯带亮度、超速提醒门槛读取与设置。
+- **功能插件管理**：根据 `functions.json` 查询插件状态，支持单个开启/关闭、临时暂停/恢复，以及批量暂停/启用。
 
 ## 接口
+
+所有接口仅在本机 `127.0.0.1:18080` 提供：
 
 | 接口 | 说明 |
 | --- | --- |
@@ -54,7 +50,7 @@
 | 字段 | 说明 |
 | --- | --- |
 | `id` | 唯一标识 |
-| `name` / `note` | 页面显示名称与说明 |
+| `name` / `note` | 名称与说明 |
 | `check` | 检测当前是否启用的 shell 命令，返回 0 视为启用 |
 | `on` / `off` | 长期开启 / 关闭命令 |
 | `pause` / `resume` | 临时暂停 / 恢复命令，可选 |
@@ -69,17 +65,19 @@ $env:GOOS = 'linux'; $env:GOARCH = 'arm64'; $env:CGO_ENABLED = '0'
 go build -trimpath -ldflags '-s -w' -o control-panel-linux-arm64 .
 ```
 
-`main.go` 通过 `//go:embed` 内嵌 `page.html` 和静态资源；修改页面后必须重新编译二进制才会生效。
+修改源码后需要重新编译，Linux ARM64 二进制用于车机部署。
 
 ## 部署到车机
 
 1. 把 `functions.example.json` 复制并改为车机上的 `/data/control-panel/functions.json`，按实际路径修改 `check/on/off/pause/resume` 命令。
 2. 将编译好的 `control-panel` 二进制和 `functions.json` 上传到车机 `/data/control-panel/`，确保二进制可执行。
-3. 参考 `run.sh`，按车机热点网段设置 `CAR_NET` 放开 8080 端口，并通过 `vwhub` 插件或 systemd 守护启动。
-4. 重启对应服务后，浏览器访问车机热点网关地址的 `:8080`。
-5. 可选环境变量 `VWHUB_BRIDGE=1` 开启安卓桥状态推送；默认关闭，不设置时不发无用请求。
+3. 通过 `vwhub` 插件或 systemd 守护启动，不需要配置热点放行或 iptables 规则。
+4. 启动后服务仅监听 `127.0.0.1:18080`；可在车机本机用 `curl http://127.0.0.1:18080/api/version` 检查。
+5. 可选环境变量 `VWHUB_BRIDGE=1` 开启安卓桥状态推送；默认关闭。
 
 > 车机系统路径、服务名、接口和固件版本因车型/版本而异。请先备份原文件，确认接口后再操作，不要直接照搬到不匹配的车型。
+>
+> 本服务与 VW HUB 原生页面配套使用，端口已改为 `18080`；升级时需要同时部署新版 `vwhub-agent.jar`。
 
 ## 单文件安装脚本
 
@@ -89,7 +87,7 @@ go build -trimpath -ldflags '-s -w' -o control-panel-linux-arm64 .
 sh install-control-panel-native.sh
 ```
 
-脚本会备份旧文件，把文件安装到 `/data/control-panel/`，并注册 `/data/vwhub/plugins/60-control-panel/{manifest,run.sh}`。
+脚本会备份旧文件，把文件安装到 `/data/control-panel/`，并注册 `/data/vwhub/plugins/60-control-panel/{manifest,run.sh}`。插件启动脚本只负责启动后台服务，不开放任何端口。
 
 常用参数：
 
