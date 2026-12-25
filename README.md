@@ -18,8 +18,6 @@
 - 提供极智灯光参数读取/设置接口。
 - 读取 `functions.json`，提供功能插件状态查询和开关/暂停命令执行。
 
-> VW HUB 和行车记录仪是独立原生应用，入口常驻，`control-panel` 不管理它们的显示/隐藏或启用/禁用。
-
 > 本仓库是脱敏后的公开版本：不包含车辆热点名、个人局域网地址、真实证书私钥、日志或固件；`install-control-panel-native.sh` 内嵌公开构建的通用 Linux ARM64 二进制。部署前请按自己的车机环境修改配置。
 
 ## 功能
@@ -97,5 +95,3 @@ sh install-control-panel-native.sh
 - `--start`：安装后立即后台启动
 
 首次部署后请按自己的车机环境修改 `functions.json` 里的 `check/on/off` 命令。
-
-> 从旧版 `lamp-panel` 升级：新安装脚本使用 `/data/control-panel`、插件 ID `control-panel` 和插件目录 `60-control-panel`。旧版 `/data/lamp-panel`、`60-lamp-panel` 不会自动迁移或清理，确认新服务正常后请自行停用并删除旧目录和旧插件。
