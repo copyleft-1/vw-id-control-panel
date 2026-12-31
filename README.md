@@ -1,4 +1,4 @@
-# VW ID.3 车机后台数据服务（control-panel）
+# VW ID 车机后台数据服务（control-panel）
 
 > 使用前请先阅读 [DISCLAIMER.md](DISCLAIMER.md)。本项目仅用于个人学习与自有车辆实验，部署、备份和风险由使用者自行承担。
 
@@ -10,7 +10,7 @@
 127.0.0.1:18080
 ```
 
-它不提供网页界面，也不对车机热点或局域网开放端口。唯一调用方是车机上的 **VW HUB 原生页面**（配套仓库：[vw-id-vwhub](https://github.com/copyleft-1/vw-id-vwhub)）。
+它不提供网页界面（用户可以自行增加），也不对车机热点或局域网开放端口。唯一调用方是车机上的 **VW HUB 原生页面**（配套仓库：[vw-id-vwhub](https://github.com/copyleft-1/vw-id-vwhub)）。
 
 主要作用：
 
